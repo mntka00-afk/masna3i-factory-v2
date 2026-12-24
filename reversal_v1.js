@@ -53,12 +53,12 @@
       <form id="cancelDocForm" class="modal-form">
         <label>رقم مستند الإلغاء*<input name="doc" required maxlength="60" value="${suggestion(cfg.prefix)}" /></label>
         <label>تاريخ الإلغاء*<input name="date" type="date" required value="${today()}" /><span class="subtext">بصيغة يوم-شهر-سنة</span></label>
-        ${cfg.outcomes ? `<fieldset class="cancel-outcome" dir="rtl" style="border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin:0;direction:rtl;text-align:right">
-          <legend style="font-weight:700;padding:0 6px">البضاعة رجعت إزاي؟*</legend>
-          ${cfg.outcomes.map((o) => `<div dir="rtl" style="display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;margin:8px 0;direction:rtl;text-align:right">
-            <input id="oc-${o.value}" type="radio" name="outcome" value="${o.value}" required style="margin:5px 0 0;width:auto" />
-            <label for="oc-${o.value}" style="display:block;margin:0;padding:0;cursor:pointer;text-align:right;font-weight:400">
-              <b>${escapeHtml(o.label)}</b><br><span class="subtext">${escapeHtml(o.hint)}</span>
+        ${cfg.outcomes ? `<fieldset class="cancel-outcome" dir="rtl" style="border:1px solid #e2e8f0;border-radius:10px;padding:6px 10px;margin:0;direction:rtl;text-align:right">
+          <legend style="font-weight:700;padding:0 6px;font-size:13px">البضاعة رجعت إزاي؟*</legend>
+          ${cfg.outcomes.map((o) => `<div dir="rtl" style="display:grid;grid-template-columns:auto auto;justify-content:start;column-gap:8px;align-items:baseline;margin:2px 0;direction:rtl">
+            <input id="oc-${o.value}" type="radio" name="outcome" value="${o.value}" required style="margin:0;width:auto;align-self:center" />
+            <label for="oc-${o.value}" style="display:block;margin:0;padding:0;cursor:pointer;text-align:right;font-weight:600;font-size:13px;line-height:1.5">
+              ${escapeHtml(o.label)}<span class="subtext" style="font-weight:400;font-size:11px"> — ${escapeHtml(o.hint)}</span>
             </label>
           </div>`).join('')}
         </fieldset>` : ''}

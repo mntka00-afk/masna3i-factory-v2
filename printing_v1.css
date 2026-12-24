@@ -86,3 +86,7 @@ body.view-thermal .invoice-sheet.thermal{display:block!important}
 .inv-wa-placeholder{width:28mm;height:28mm;border:1px dashed #cfc7b8;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:7pt;color:#a89e8c;text-align:center}
 .inv-chiout .inv-chiout-logo{height:7mm;width:auto;display:block;margin:0 auto 2px}
 .inv-chiout .inv-chiout-qr{width:11mm;height:11mm;display:block;margin:2px auto 0}
+.invoice-sheet.thermal .th-chiout{display:flex;flex-direction:column;align-items:center;gap:1px;border-top:1px dotted #999;margin-top:4px;padding-top:3px;font-size:9px;color:#6b6252}
+.invoice-sheet.thermal .th-chiout b{font-size:10px;color:#8a7a5c}
+.invoice-sheet.thermal .th-chiout .th-chiout-logo{height:6mm;width:auto}
+.invoice-sheet.thermal .th-chiout .th-chiout-qr{width:12mm;height:12mm;margin-top:2px}

@@ -161,7 +161,12 @@
       + (factory.logo_data_url ? '<img class="inv-logo th-logo" src="' + esc(factory.logo_data_url) + '" alt="' + esc(facName) + '" />' : '')
       + '<b>' + esc(facName) + '</b>' + facPhones.slice(0, 2).map((ph) => '<small dir="ltr">' + esc(ph) + '</small>').join('') + '</header>'
       + (bigQr ? '<div class="th-wa"><img src="' + bigQr + '" alt="واتساب المصنع" /><span>واتساب</span></div>' : '')
-      + (smallQr ? '<div class="th-chiout">' + esc(CHIOUT.name) + ' · اعتماد</div>' : '')
+      + '<div class="th-chiout">'
+        + (CHIOUT.logo ? '<img class="th-chiout-logo" src="' + CHIOUT.logo + '" alt="' + esc(CHIOUT.name) + '" onerror="this.style.display=\'none\'" />' : '')
+        + '<b>' + esc(CHIOUT.name) + '</b>'
+        + (CHIOUT.phone ? '<span dir="ltr">' + esc(CHIOUT.phone) + '</span>' : '')
+        + (smallQr ? '<img class="th-chiout-qr" src="' + smallQr + '" alt="' + esc(CHIOUT.name) + ' واتساب" onerror="this.style.display=\'none\'" />' : '')
+      + '</div>'
       + '<div class="th-meta"><p>فاتورة بيع رقم <b>' + esc(inv.invoice_number) + '</b></p><p>التاريخ: ' + esc(inv.invoice_date) + '</p><p>العميل: ' + esc(customer) + '</p></div>'
       + thermalRows
       + '<div class="th-totals">' + rowsHtml(rows) + '</div>'

@@ -308,7 +308,7 @@ begin
   v_date := coalesce(p_cancel_date, current_date);
   -- حالة البضاعة وقت الإلغاء: سليمة (ترجع للجاهز) / تالفة (لوط تالف) / ما خرجتش (مفيش قطع ترجع)
   v_outcome := coalesce(p_outcome, 'good_ready');
-  if v_outcome not in ('good_ready', 'scrap', 'repair', 'discounted_sale', 'never_left') then
+  if v_outcome not in ('good_ready', 'never_left', 'scrap', 'repair', 'discounted_sale', 'lost') then
     raise exception 'حالة بضاعة غير معروفة: %', v_outcome;
   end if;
 
@@ -406,9 +406,10 @@ end;
 $function$;
 
 -- ---------------------------------------------------------------------------
--- 6ب) حالة البضاعة عند الإلغاء: سليمة / تالفة / ما خرجتش
---     سليمة = ترجع READY (قابلة للبيع)، تالفة = لوط تالف (مش للبيع)،
---     ما خرجتش = مفيش قطع تتضاف لأي مخزون.
+-- 6ب) حالة البضاعة عند الإلغاء: قابلة للبيع / تالفة / مفقودة
+--     قابلة للبيع (سليمة أو ما خرجتش) = ترجع READY،
+--     تالفة = لوط تالف (مش للبيع)،
+--     مفقودة/تالفة نهائيًا = مفيش قطع ترجع لأي مخزون.
 -- ---------------------------------------------------------------------------
 -- ملاحظة: إضافة قيمة للـ enum لازم تكون خارج أي معاملة، فبتتنفذ في ملف منفصل
 -- (20261224_cancel_outcome_enum.sql) قبل الملف ده.
@@ -532,15 +533,16 @@ begin
 
     v_unit_cost := round(v_cost_total / nullif(v_cost_qty, 0), 4);
 
-    -- سليمة: ترجع للجاهز للبيع. ما خرجتش: مفيش قطع ترجع لأي مخزون.
-    -- أي حالة تانية (تالفة/إصلاح/تصفية): لوط تالف، مش للبيع.
-    if v_condition = 'good_ready' then
+    -- سليمة أو «ما خرجتش» (القطع موجودة في المصنع وقابلة للبيع): ترجع للجاهز.
+    -- تالفة/إصلاح/تصفية: لوط تالف، مش للبيع.
+    -- مفقودة/تالفة نهائيًا (lost): مفيش قطع ترجع لأي مخزون.
+    if v_condition in ('good_ready', 'never_left') then
       insert into public.ready_lots(
         source_return_line_id, model_id, original_pieces, remaining_pieces, unit_cost_snapshot, factory_id, document_number
       ) values (
         v_line_id, v_model_id, v_qty, v_qty, v_unit_cost, v_factory_id, btrim(p_document_number)
       );
-    elsif v_condition = 'never_left' then
+    elsif v_condition = 'lost' then
       null;
     else
       insert into public.return_damage_lots(

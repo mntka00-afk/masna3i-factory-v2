@@ -1,4 +1,9 @@
 (() => {
+  // تاريخ اليوم بالتوقيت المحلي (toISOString بيرجع UTC وده بيغيّر اليوم بعد نص الليل)
+  const localToday = () => {
+    const d = new Date();
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  };
   if (!document.getElementById('app')) return;
   const client = window.__masna3iClient || window.supabase?.createClient?.(
     'https://cdocbsrotkkhexmnpkqe.supabase.co',
@@ -85,6 +90,7 @@
          <label>الكمية<input id="drQty" type="number" min="1" step="1" required value="1" /></label>
          <label>حالة القطعة<select id="drCondition"><option value="good_ready">سليمة — ترجع للبيع</option><option value="repair">تالفة — تخرج من البيع</option></select></label>
        </div>
+       <label>تاريخ المستند<input id="drDate" type="date" required value="${localToday()}" /><span class="subtext">بصيغة يوم-شهر-سنة</span></label>
        <label>السبب (مطلوب)<input id="drReason" maxlength="300" required placeholder="مثال: مقاس غلط / عيب خياطة" /></label>
        <label>رقم المستند<input id="drNumber" maxlength="120" required value="RET-${stamp()}" /></label>
        <div class="panel balance-warning" id="drPreview"></div>`
@@ -118,6 +124,7 @@
       const qty = Number(qtyInput.value || 0);
       const reason = wrap.querySelector('#drReason').value.trim();
       const number = wrap.querySelector('#drNumber').value.trim();
+      const docDate = wrap.querySelector('#drDate')?.value || localToday();
       const condition = wrap.querySelector('#drCondition').value;
       const save = wrap.querySelector('#discountReturnSave');
       if (!line) return;
@@ -130,7 +137,7 @@
       const { data, error } = await client.rpc('post_sale_discount_return', {
         p_document_number: number,
         p_sale_id: saleId,
-        p_return_date: new Date().toISOString().slice(0, 10),
+        p_return_date: docDate,
         p_lines: [{ sale_line_id: line.id, quantity: qty, condition }],
         p_reason: reason,
       });
@@ -186,6 +193,7 @@
       'المستند بيرجع لفاتورة الشراء دي ويخصم من المخزون ومن حساب المورد.',
       `<label>البند<select id="drLine" required>${lineOptions}</select></label>
        <label>الكمية<input id="drQty" type="number" min="0.001" step="0.001" required value="1" /></label>
+       <label>تاريخ المستند<input id="drDate" type="date" required value="${localToday()}" /><span class="subtext">بصيغة يوم-شهر-سنة</span></label>
        <label>السبب (مطلوب)<input id="drReason" maxlength="300" required placeholder="مثال: خامة بايظة / مقاس غلط" /></label>
        <label>رقم المستند<input id="drNumber" maxlength="120" required value="PRET-${stamp()}" /></label>
        <div class="panel balance-warning" id="drPreview"></div>`
@@ -215,6 +223,7 @@
       const qty = Number(qtyInput.value || 0);
       const reason = wrap.querySelector('#drReason').value.trim();
       const number = wrap.querySelector('#drNumber').value.trim();
+      const docDate = wrap.querySelector('#drDate')?.value || localToday();
       const save = wrap.querySelector('#discountReturnSave');
       if (!line) return;
       if (!(qty > 0)) { status.className = 'modal-status error'; status.textContent = 'الكمية لازم تكون أكبر من صفر.'; return; }
@@ -226,7 +235,7 @@
       const { data, error } = await client.rpc('post_purchase_discount_return', {
         p_document_number: number,
         p_supplier_id: inv.data.supplier_id,
-        p_return_date: new Date().toISOString().slice(0, 10),
+        p_return_date: docDate,
         p_lines: [{ purchase_line_id: line.id, quantity: qty }],
         p_reason: reason,
       });

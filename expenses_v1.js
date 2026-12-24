@@ -133,7 +133,7 @@
                 <button type="button" class="button secondary" id="cancelExpenseCategory">إلغاء</button>
                 <button type="submit" class="button" id="saveExpenseCategory">حفظ التصنيف</button>
               </div>
-              <div class="global-status" id="expenseCategoryStatus"></div>
+              <div class="modal-status" id="expenseCategoryStatus"></div>
             </form>
           </div>
         </div>
@@ -162,7 +162,11 @@
         });
 
         if (error) {
-          status.textContent = `تعذر إضافة التصنيف: ${error.message}`;
+          const dup = /duplicate key|already exists|unique/i.test(error.message || '');
+          status.className = 'modal-status error';
+          status.textContent = dup
+            ? 'فيه تصنيف مصروفات بنفس الاسم في المصنع ده — اختار اسم تاني.'
+            : `تعذر إضافة التصنيف: ${error.message}`;
           button.disabled = false;
           button.textContent = 'حفظ التصنيف';
           return;

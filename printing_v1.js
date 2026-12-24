@@ -197,7 +197,8 @@
       const usable = (297 - 20) * mmPx;
       const h = sheet.scrollHeight;
       const pages = Math.max(1, Math.ceil(h / usable));
-      if (pages > 1) pagesEl.textContent = 'صفحة ١ من ' + pages + ' — ';
+      const ar = (n) => String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+      if (pages > 1) pagesEl.textContent = 'صفحة ١ من ' + ar(pages) + ' — ';
     })();
     document.getElementById('closePrint').onclick = () => { document.body.classList.remove('view-thermal'); document.getElementById('invoicePrintRoot')?.remove(); };
     document.getElementById('invoiceSaleReturn').onclick = () => {

@@ -174,7 +174,7 @@ create table if not exists public.invoice_lines (
   model_id uuid not null,
   quantity integer not null,
   unit_price numeric(14,2) not null,
-  line_total numeric(16,2),
+  line_total numeric(16,2) generated always as (((quantity)::numeric * unit_price)) stored,
   created_at timestamp with time zone default now() not null,
   factory_id uuid,
   agreed_line_total numeric(16,2)
@@ -302,7 +302,7 @@ create table if not exists public.purchase_lines (
   color text,
   quantity numeric(14,3) not null,
   unit_price numeric(14,2) not null,
-  line_total numeric(16,2),
+  line_total numeric(16,2) generated always as ((quantity * unit_price)) stored,
   created_at timestamp with time zone default now() not null,
   factory_id uuid
 );
@@ -401,7 +401,7 @@ create table if not exists public.sale_lines (
   model_id uuid not null,
   quantity integer not null,
   unit_price numeric(14,2) not null,
-  line_total numeric(16,2),
+  line_total numeric(16,2) generated always as (((quantity)::numeric * unit_price)) stored,
   created_at timestamp with time zone default now() not null,
   factory_id uuid,
   source_return_line_id uuid
@@ -462,7 +462,7 @@ create table if not exists public.supplier_return_lines (
   quantity numeric(14,3) not null,
   original_unit_price numeric(14,4) not null,
   approved_unit_price numeric(14,4) not null,
-  line_total numeric(16,2),
+  line_total numeric(16,2) generated always as ((quantity * approved_unit_price)) stored,
   created_at timestamp with time zone default now() not null,
   factory_id uuid not null
 );

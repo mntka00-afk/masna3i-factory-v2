@@ -358,7 +358,11 @@ begin
   -- مستند الإلغاء نفسه: مرتجع كامل برقم وسبب (بيرجّع البضاعة ويشيل مديونية الفاتورة)
   v_res := public.post_sale_discount_return(p_document_number, v_sale_id, v_date, v_lines, v_reason);
   v_return_id := (v_res->>'return_id')::uuid;
+  -- وسم المستند كإلغاء فاتورة: الكتابة على مستند مسجّل مسموحة هنا بس،
+  -- لأن المستند نفسه لسه مولود في نفس المعاملة وده امتداد طبيعي لإنشائه.
+  perform set_config('masna3i.doc_write', 'on', true);
   update public.returns set is_cancellation = true where id = v_return_id;
+  perform set_config('masna3i.doc_write', 'off', true);
 
   select coalesce(net_balance, 0) into v_after
   from public.v_customer_account_balances where customer_id = v_customer_id;

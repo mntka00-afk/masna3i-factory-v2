@@ -160,8 +160,11 @@ function saveDraft(form) {
 // بنحاول كذا مرة، وبنعيد المحاولة لأي نموذج جديد في الصفحة.
 const DRAFT_RETRY_MS = [0, 80, 250, 600, 1200, 2500];
 const DRAFT_SEEN = new WeakMap();
+let DRAFT_RESTORING = false;
 
 function applyDraft(form, payload) {
+  DRAFT_RESTORING = true;
+  try {
   const fields = [...form.querySelectorAll('input,select,textarea')].filter((field) => field.type !== 'password');
   const byKey = new Map(fields.map((field, index) => [field.name || field.id || field.dataset.draftField || (field.tagName + ':' + index), field]));
   let applied = 0;
@@ -180,6 +183,7 @@ function applyDraft(form, payload) {
     field.dispatchEvent(new Event('change', { bubbles: true }));
   });
   return applied;
+  } finally { DRAFT_RESTORING = false; }
 }
 
 function restoreDraft(form) {
@@ -187,10 +191,14 @@ function restoreDraft(form) {
   const keys = draftKeys(form);
   if (!keys.length) return;
   if (form.dataset.draftDirty === 'true') return;
+  // الأحدث هو اللي بيكسب: مسودة اتكتبت قبل ما المصنع يتحمل بتتسجل باسم 'unknown'،
+  // فمينفعش ناخد أول مفتاح موجود وإلا نرجّع مسودة أقدم ونضيّع اللي المستخدم كتبه.
   let payload = null;
   for (const key of keys) {
-    try { payload = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { payload = null; }
-    if (payload?.fields?.length) break;
+    let candidate = null;
+    try { candidate = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { candidate = null; }
+    if (!candidate?.fields?.length) continue;
+    if (!payload || Number(candidate.savedAt || 0) > Number(payload.savedAt || 0)) payload = candidate;
   }
   if (!payload?.fields?.length) return;
   const last = DRAFT_SEEN.get(form) || 0;
@@ -207,6 +215,7 @@ function enableDraftPersistence() {
   document.documentElement.dataset.draftPersistence = 'true';
 
   const capture = (event) => {
+    if (DRAFT_RESTORING) return; // إحنا اللي بنحط القيم، مش المستخدم
     const form = event.target.closest?.('form');
     if (!form) return;
     // المستخدم كتب بنفسه: المسودة المحفوظة مالهاش الحق تغيّر اللي كتبه

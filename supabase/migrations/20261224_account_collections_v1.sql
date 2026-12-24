@@ -271,8 +271,11 @@ $function$;
 -- ---------------------------------------------------------------------------
 -- 6) إلغاء فاتورة البيع: مستند مرقّم برقم وسبب، بدون قفل حالة الدفع
 -- ---------------------------------------------------------------------------
+drop function if exists public.cancel_sale_invoice(uuid, text, text, date);
+
 create or replace function public.cancel_sale_invoice(
-  p_invoice_id uuid, p_document_number text, p_reason text, p_cancel_date date default null)
+  p_invoice_id uuid, p_document_number text, p_reason text, p_cancel_date date default null,
+  p_outcome public.return_line_outcome default 'good_ready')
 returns jsonb
 language plpgsql
 set search_path to 'public', 'private'
@@ -293,6 +296,7 @@ declare
   v_invoice_net numeric(16,2);
   v_before numeric(16,2);
   v_after numeric(16,2);
+  v_outcome public.return_line_outcome;
 begin
   v_reason := nullif(btrim(coalesce(p_reason, '')), '');
   if v_reason is null or length(v_reason) < 3 then
@@ -302,6 +306,11 @@ begin
     raise exception 'رقم مستند الإلغاء مطلوب';
   end if;
   v_date := coalesce(p_cancel_date, current_date);
+  -- حالة البضاعة وقت الإلغاء: سليمة (ترجع للجاهز) / تالفة (لوط تالف) / ما خرجتش (مفيش قطع ترجع)
+  v_outcome := coalesce(p_outcome, 'good_ready');
+  if v_outcome not in ('good_ready', 'scrap', 'repair', 'discounted_sale', 'never_left') then
+    raise exception 'حالة بضاعة غير معروفة: %', v_outcome;
+  end if;
 
   select * into v_inv from public.invoices where id = p_invoice_id for update;
   if not found then raise exception 'الفاتورة غير موجودة'; end if;
@@ -341,7 +350,7 @@ begin
       v_lines := v_lines || jsonb_build_object(
         'sale_line_id', v_line.id,
         'quantity', v_remaining,
-        'condition', 'good_ready'
+        'condition', v_outcome
       );
       v_total := v_total + v_remaining;
     end if;
@@ -387,11 +396,183 @@ begin
     'sale_id', v_sale_id,
     'document_number', btrim(p_document_number),
     'pieces', v_total,
+    'outcome', v_outcome,
     'invoice_net_cancelled', v_invoice_net,
     'customer_balance_before', v_before,
     'customer_balance_after', v_after,
     'result', v_res
   );
+end;
+$function$;
+
+-- ---------------------------------------------------------------------------
+-- 6ب) حالة البضاعة عند الإلغاء: سليمة / تالفة / ما خرجتش
+--     سليمة = ترجع READY (قابلة للبيع)، تالفة = لوط تالف (مش للبيع)،
+--     ما خرجتش = مفيش قطع تتضاف لأي مخزون.
+-- ---------------------------------------------------------------------------
+-- ملاحظة: إضافة قيمة للـ enum لازم تكون خارج أي معاملة، فبتتنفذ في ملف منفصل
+-- (20261224_cancel_outcome_enum.sql) قبل الملف ده.
+
+create or replace function public.post_sale_discount_return(
+  p_document_number text, p_sale_id uuid, p_return_date date, p_lines jsonb, p_reason text)
+returns jsonb
+language plpgsql
+set search_path to 'public', 'private'
+as $function$
+declare
+  v_factory_id uuid;
+  v_return_id uuid;
+  v_line_id uuid;
+  v_item jsonb;
+  v_sale_line_id uuid;
+  v_qty integer;
+  v_condition public.return_line_outcome;
+  v_sold integer;
+  v_model_id uuid;
+  v_unit_price numeric(14,4);
+  v_already integer;
+  v_alloc record;
+  v_used integer;
+  v_alloc_left integer;
+  v_take integer;
+  v_remaining integer;
+  v_cost_total numeric(18,4) := 0;
+  v_cost_qty integer := 0;
+  v_unit_cost numeric(14,4);
+  v_credit numeric(16,2);
+  v_total_credit numeric(16,2) := 0;
+  v_total_cost numeric(18,4) := 0;
+  v_reason text;
+  v_lines_out jsonb := '[]'::jsonb;
+begin
+  v_reason := nullif(btrim(coalesce(p_reason, '')), '');
+  if nullif(btrim(coalesce(p_document_number, '')), '') is null then
+    raise exception 'رقم مستند الخصم مطلوب';
+  end if;
+  if v_reason is null or length(v_reason) < 3 then
+    raise exception 'سبب الخصم مطلوب (٣ حروف على الأقل)';
+  end if;
+  if p_sale_id is null then raise exception 'الفاتورة مطلوبة'; end if;
+  if p_return_date is null then raise exception 'تاريخ الخصم مطلوب'; end if;
+  if p_lines is null or jsonb_array_length(p_lines) = 0 then
+    raise exception 'الخصم لازم يكون فيه بند واحد على الأقل';
+  end if;
+
+  select s.factory_id into v_factory_id from public.sales s where s.id = p_sale_id for update;
+  if not found then raise exception 'الفاتورة غير موجودة'; end if;
+
+  insert into public.returns(return_number, sale_id, return_date, customer_note, notes)
+  values (btrim(p_document_number), p_sale_id, p_return_date, v_reason, v_reason)
+  returning id into v_return_id;
+
+  for v_item in select value from jsonb_array_elements(p_lines)
+  loop
+    v_sale_line_id := nullif(btrim(coalesce(v_item->>'sale_line_id', '')), '')::uuid;
+    v_qty := nullif(v_item->>'quantity', '')::integer;
+    v_condition := coalesce(nullif(btrim(coalesce(v_item->>'condition', '')), '')::public.return_line_outcome, 'good_ready');
+
+    if v_sale_line_id is null then raise exception 'اختر البند اللي هيرجع'; end if;
+    if v_qty is null or v_qty <= 0 then raise exception 'الكمية الراجعة لازم تكون أكبر من صفر'; end if;
+
+    select sl.quantity, sl.model_id, sl.unit_price
+      into v_sold, v_model_id, v_unit_price
+    from public.sale_lines sl
+    where sl.id = v_sale_line_id and sl.sale_id = p_sale_id
+    for update;
+    if not found then raise exception 'البند مش تابع للفاتورة دي'; end if;
+
+    select coalesce(sum(rl.quantity), 0) into v_already
+    from public.return_lines rl
+    join public.returns r on r.id = rl.return_id
+    where rl.sale_line_id = v_sale_line_id;
+
+    if v_qty + v_already > v_sold then
+      raise exception 'الكمية الراجعة % أكبر من الباقي: متباع % ورجع % قبل كده', v_qty, v_sold, v_already;
+    end if;
+
+    v_credit := round(v_qty::numeric * v_unit_price, 2);
+
+    insert into public.return_lines(return_id, sale_line_id, quantity, outcome, notes, financial_credit_amount, factory_id)
+    values (v_return_id, v_sale_line_id, v_qty, v_condition, v_reason, v_credit, v_factory_id)
+    returning id into v_line_id;
+
+    v_remaining := v_qty;
+    v_cost_total := 0;
+    v_cost_qty := 0;
+
+    for v_alloc in
+      select a.id, a.quantity, a.unit_cost_snapshot
+      from public.sale_ready_allocations a
+      where a.sale_line_id = v_sale_line_id
+      order by a.created_at, a.id
+      for update
+    loop
+      exit when v_remaining <= 0;
+      select coalesce(sum(x.quantity), 0) into v_used
+      from public.return_line_sale_ready_allocations x
+      where x.sale_ready_allocation_id = v_alloc.id;
+      v_alloc_left := v_alloc.quantity - v_used;
+      if v_alloc_left <= 0 then continue; end if;
+      v_take := least(v_remaining, v_alloc_left);
+
+      insert into public.return_line_sale_ready_allocations(
+        return_line_id, sale_ready_allocation_id, quantity, unit_cost_snapshot, factory_id
+      ) values (
+        v_line_id, v_alloc.id, v_take, v_alloc.unit_cost_snapshot, v_factory_id
+      );
+
+      v_cost_total := v_cost_total + (v_take * coalesce(v_alloc.unit_cost_snapshot, 0));
+      v_cost_qty := v_cost_qty + v_take;
+      v_remaining := v_remaining - v_take;
+    end loop;
+
+    if v_remaining > 0 then
+      raise exception 'مش قادر أحدد التكلفة الأصلية لـ % قطعة من البند ده (الدفعات الأصلية اتستهلكت)', v_remaining;
+    end if;
+
+    v_unit_cost := round(v_cost_total / nullif(v_cost_qty, 0), 4);
+
+    -- سليمة: ترجع للجاهز للبيع. ما خرجتش: مفيش قطع ترجع لأي مخزون.
+    -- أي حالة تانية (تالفة/إصلاح/تصفية): لوط تالف، مش للبيع.
+    if v_condition = 'good_ready' then
+      insert into public.ready_lots(
+        source_return_line_id, model_id, original_pieces, remaining_pieces, unit_cost_snapshot, factory_id, document_number
+      ) values (
+        v_line_id, v_model_id, v_qty, v_qty, v_unit_cost, v_factory_id, btrim(p_document_number)
+      );
+    elsif v_condition = 'never_left' then
+      null;
+    else
+      insert into public.return_damage_lots(
+        return_line_id, model_id, original_pieces, remaining_pieces, status, unit_cost_snapshot, factory_id
+      ) values (
+        v_line_id, v_model_id, v_qty, v_qty, 'damaged', v_unit_cost, v_factory_id
+      );
+    end if;
+
+    v_total_credit := v_total_credit + v_credit;
+    v_total_cost := v_total_cost + v_cost_total;
+
+    v_lines_out := v_lines_out || jsonb_build_object(
+      'return_line_id', v_line_id,
+      'sale_line_id', v_sale_line_id,
+      'quantity', v_qty,
+      'condition', v_condition,
+      'credit', v_credit,
+      'unit_cost', v_unit_cost
+    );
+  end loop;
+
+  return jsonb_build_object(
+    'return_id', v_return_id,
+    'document_number', btrim(p_document_number),
+    'total_credit', v_total_credit,
+    'total_cost', round(v_total_cost, 2),
+    'lines', v_lines_out
+  );
+exception
+  when unique_violation then
+    raise exception 'رقم المستند % مستخدم قبل كده', p_document_number;
 end;
 $function$;
 

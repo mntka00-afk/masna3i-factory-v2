@@ -1,4 +1,4 @@
-/* هوية ريتاج البصرية — ألوان وشكل فقط، مفيش أي منطق محاسبي أو تغيير في البيانات. */
+/* الهوية البصرية العامة — ألوان وشكل فقط، مفيش أي منطق محاسبي أو تغيير في البيانات. */
 :root{
   --brand-green:#0F3D3A;
   --brand-gold:#D4AF7A;
@@ -20,7 +20,7 @@ body{font-family:Cairo,Tajawal,sans-serif}
 /* الهوية في القائمة الجانبية */
 .sidebar{background:#FFFFFF!important;border-left:1px solid var(--brand-line)!important}
 .side-brand{padding-bottom:10px;border-bottom:1px solid var(--brand-line);margin-bottom:6px}
-.brand-mark{background:transparent url('./ritaj-logo-mono.svg') center/contain no-repeat!important;color:transparent!important;font-size:0!important;border-radius:0!important;width:44px!important;height:44px!important}
+.brand-mark{background:#0f3d3a!important;color:#fff!important;border-radius:12px!important}
 .side-brand b,.brand-lockup b{color:var(--brand-green)}
 .side-brand small,.brand-lockup small{color:var(--ui-muted)}
 .nav-group-label{color:#9A9488!important}
@@ -71,7 +71,7 @@ table tbody td{border-bottom:1px solid #EFEAE0!important;color:var(--brand-graph
 .auth-card{background:#fff!important;border:1px solid var(--brand-line)!important;border-top:4px solid var(--brand-gold)!important;border-radius:16px!important;box-shadow:0 18px 40px rgba(15,61,58,.10)!important;padding-top:26px!important}
 .auth-card .brand-lockup{display:block!important;text-align:center;margin-bottom:10px}
 .auth-card .brand-mark{display:none!important}
-.auth-card .brand-lockup::before{content:'';display:block;height:74px;margin:0 auto 14px;width:min(260px,80%);background:url('./ritaj-logo.svg') center/contain no-repeat}
+.auth-card .brand-lockup::before{content:none}
 .auth-card .brand-lockup b{font-size:22px}
 .auth-card h1{color:var(--brand-green)!important}
 .auth-card input{border:1px solid var(--brand-line)!important;background:#fff!important;color:var(--brand-graphite)!important}

@@ -61,3 +61,25 @@ body.view-thermal .invoice-sheet.thermal{display:block!important}
   body.printing-invoice .invoice-sheet.a4 footer{margin-top:14px!important;padding-top:6px!important}
   .invoice-sheet *{visibility:visible!important}
 }
+
+/* ===== هوية الفاتورة: بلوك المصنع (من الإعدادات) + بلوك خيوط (ثابت) + QR واتساب ===== */
+.invoice-sheet .inv-head{align-items:flex-start;gap:10px}
+.inv-factory{display:flex;gap:8px;align-items:center;max-width:76mm}
+.inv-factory-text b.inv-factory-name{display:block;font-size:15pt;color:#0F3D3A;line-height:1.2}
+.inv-factory-text span{display:block;font-size:9pt;color:#333}
+.inv-factory-text small{display:block;font-size:8pt;color:#666}
+.inv-title{flex:1;text-align:center}
+.inv-chiout{border:1px solid #ddd6c8;border-radius:6px;padding:4px 6px;font-size:7pt;text-align:center;color:#6b6252;min-width:20mm;max-width:26mm;line-height:1.3}
+.inv-chiout b{display:block;font-size:9pt;color:#8a7a5c}
+.inv-chiout img{width:13mm;height:13mm;display:block;margin:2px auto 0}
+.inv-wa{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0 2px}
+.inv-wa img{width:28mm;height:28mm}
+.inv-wa span{font-size:9pt;color:#0F3D3A;font-weight:700}
+.invoice-sheet.thermal .th-head b{display:block;font-size:15px;color:#0F3D3A}
+.invoice-sheet.thermal .th-head small{display:block;font-size:10px;color:#333}
+.invoice-sheet.thermal .th-wa{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0}
+.invoice-sheet.thermal .th-wa img{width:20mm;height:20mm}
+.invoice-sheet.thermal .th-wa span{font-size:10px;font-weight:700;color:#0F3D3A}
+.invoice-sheet.thermal .th-chiout{font-size:9px;text-align:center;color:#6b6252;margin:2px 0 4px}
+.logo-preview{margin:8px 0;min-height:60px;display:flex;align-items:center;gap:10px}
+.logo-preview img{max-height:90px;max-width:220px;border:1px solid #e3e7ed;border-radius:10px;padding:6px;background:#fff}

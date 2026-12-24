@@ -483,7 +483,7 @@ async function route() {
     if (!memberships?.length) return onboardingScreen();
     state.membership = memberships[0];
     window.__masna3iRoles = (memberships[0].roles && memberships[0].roles.length) ? memberships[0].roles : [memberships[0].role];
-    const { data: factories, error: factoryError } = await client.from('factories').select('id,name,active,logo_data_url,phones,whatsapp,address').eq('id', memberships[0].factory_id).limit(1);
+    const { data: factories, error: factoryError } = await client.from('factories').select('id,name,active,logo_data_url,phones,whatsapp,address,whatsapp_qr_data_url').eq('id', memberships[0].factory_id).limit(1);
     if (factoryError) return loginScreen(`تعذر قراءة المصنع: ${factoryError.message}`);
     state.factory = factories?.[0] || null;
     window.__masna3iFactory = state.factory;

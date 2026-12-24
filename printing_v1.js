@@ -111,7 +111,7 @@
 
 
     // ===== هوية الفاتورة: المصنع من الإعدادات، وخيوط بلوك ثابت في الكود =====
-    const CHIOUT = { name: 'خيوط', phone: '', whatsapp: '', logo: '' };
+    const CHIOUT = { name: 'خيوط', phone: '', whatsapp: '', logo: './chiout-logo.svg', qr: './chiout-qr.png' };
     const factory = window.__masna3iFactory || {};
     const facName = factory.name || 'المصنع';
     const facPhones = (Array.isArray(factory.phones) ? factory.phones : []).filter(Boolean);
@@ -123,22 +123,25 @@
         return await window.QRCode.toDataURL(text, { width, margin: 1, errorCorrectionLevel: 'M' });
       } catch (_) { return ''; }
     };
-    const bigQr = facWa ? await makeQr('https://wa.me/' + facWa, 520) : '';
+    const uploadedQr = factory.whatsapp_qr_data_url || '';
+    const bigQr = uploadedQr || (facWa ? await makeQr('https://wa.me/' + facWa, 520) : '');
     const chioutWa = String(CHIOUT.whatsapp || '').replace(/[^0-9]/g, '');
-    const smallQr = chioutWa ? await makeQr('https://wa.me/' + chioutWa, 180) : '';
+    const smallQr = CHIOUT.qr || (chioutWa ? await makeQr('https://wa.me/' + chioutWa, 180) : '');
     const factoryBlock = '<div class="inv-factory">'
       + (factory.logo_data_url ? '<img class="inv-logo" src="' + esc(factory.logo_data_url) + '" alt="' + esc(facName) + '" />' : '')
       + '<div class="inv-factory-text"><b class="inv-factory-name">' + esc(facName) + '</b>'
       + facPhones.map((ph) => '<span dir="ltr">' + esc(ph) + '</span>').join('')
       + (facAddress ? '<small>' + esc(facAddress) + '</small>' : '')
       + '</div></div>';
-    const chioutBlock = '<aside class="inv-chiout"><b>' + esc(CHIOUT.name) + '</b>'
+    const chioutBlock = '<aside class="inv-chiout">'
+      + (CHIOUT.logo ? '<img class="inv-chiout-logo" src="' + CHIOUT.logo + '" alt="' + esc(CHIOUT.name) + '" onerror="this.style.display=\'none\'" />' : '')
+      + '<b>' + esc(CHIOUT.name) + '</b>'
       + (CHIOUT.phone ? '<span dir="ltr">' + esc(CHIOUT.phone) + '</span>' : '')
-      + (smallQr ? '<img src="' + smallQr + '" alt="' + esc(CHIOUT.name) + ' واتساب" />' : '')
+      + (smallQr ? '<img class="inv-chiout-qr" src="' + smallQr + '" alt="' + esc(CHIOUT.name) + ' واتساب" onerror="this.style.display=\'none\'" />' : '')
       + '</aside>';
     const waBlock = bigQr
       ? '<div class="inv-wa"><img src="' + bigQr + '" alt="واتساب المصنع" /><span>امسح الكود وتواصل معانا واتساب</span></div>'
-      : (facWa ? '<div class="inv-wa"><span dir="ltr">واتساب: ' + esc(facWa) + '</span></div>' : '');
+      : '<div class="inv-wa"><div class="inv-wa-placeholder">كود واتساب المصنع</div><span>امسح الكود وتواصل معانا واتساب</span></div>';
     const a4 = '<article class="invoice-sheet a4" dir="rtl"><header class="inv-head">' + factoryBlock + '<div class="inv-title"><h1>فاتورة بيع</h1><p>رقم: <b>' + esc(inv.invoice_number) + '</b></p><p>التاريخ: ' + esc(inv.invoice_date) + '</p><p>النوع: ' + kind + '</p></div>' + chioutBlock + '</header>' + waBlock
       + '<section class="invoice-info"><div><small>العميل</small><b>' + esc(customer) + '</b></div><div><small>الإجمالي</small><b>' + money(t.gross) + '</b></div></section>'
       + '<table><thead><tr><th>#</th><th>الموديل</th><th>الكمية</th><th>سعر القطعة</th><th>الإجمالي</th></tr></thead><tbody>' + lineRows + '</tbody></table>'

@@ -14,3 +14,13 @@ begin
       check (logo_data_url is null or length(logo_data_url) <= 560000);
   end if;
 end $$;
+
+-- صورة كود واتساب المرفوعة من واتساب بزنس (الأساس) — التوليد من الرقم بديل فقط
+alter table public.factories add column if not exists whatsapp_qr_data_url text;
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'factories_wa_qr_size_chk') then
+    alter table public.factories add constraint factories_wa_qr_size_chk
+      check (whatsapp_qr_data_url is null or length(whatsapp_qr_data_url) <= 560000);
+  end if;
+end $$;

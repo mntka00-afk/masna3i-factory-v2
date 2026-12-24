@@ -131,3 +131,15 @@ body.view-thermal .invoice-sheet.thermal{display:block!important}
 .invoice-sheet .inv-block-title{margin:0 0 4px;font-size:11px;font-weight:700;color:#555;letter-spacing:.2px}
 .invoice-sheet .inv-prev{margin:8px 2px;font-size:11px;color:#555;border-top:1px dashed #bbb;border-bottom:1px dashed #bbb;padding:4px 2px}
 @media print{.invoice-sheet .inv-prev{color:#555}}
+
+/* ضغط تخطيط ورقة A4 عشان الفاتورة البسيطة تفضل صفحة واحدة (المسافات بس، مفيش تغيير في ترتيب الأرصدة) */
+.invoice-sheet.a4 header{padding-bottom:8px}
+.invoice-sheet.a4 .invoice-info{margin:10px 0}
+.invoice-sheet.a4 .invoice-info div{padding:8px}
+.invoice-sheet.a4 th,.invoice-sheet.a4 td{padding:6px}
+.invoice-sheet.a4 .invoice-total{margin-top:8px}
+.invoice-sheet.a4 .invoice-total p{padding:4px 6px}
+.invoice-sheet.a4 .inv-block-title{margin:0 0 2px}
+.invoice-sheet.a4 .inv-prev{margin:6px 2px;padding:3px 2px}
+.invoice-sheet.a4 footer{margin-top:18px;padding-top:6px}
+.invoice-sheet.a4 .inv-wa{margin:4px 0 2px}

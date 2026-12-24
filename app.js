@@ -45,6 +45,35 @@ const NAV_GROUPS = [
   { label: 'الحسابات والتقارير', ids: ['accounts', 'opening-setup', 'customers', 'suppliers', 'supplier-payments', 'expenses', 'reports'] },
 ];
 
+const SCREEN_ROLES = {
+  dashboard: [], models: [], cutting: [], wip: [], ready: [], inventory: [],
+  purchases: ['owner','manager','accountant'], sales: ['owner','manager','accountant'],
+  invoices: ['owner','manager','accountant'], collections: ['owner','manager','accountant'],
+  expenses: ['owner','manager','accountant'], accounts: ['owner','manager','accountant'],
+  'opening-setup': ['owner','manager'], customers: ['owner','manager','accountant'],
+  suppliers: ['owner','manager','accountant'], 'supplier-payments': ['owner','manager','accountant'],
+  reports: ['owner','manager','accountant'],
+};
+const WRITE_ROLES = {
+  cutting: ['owner','manager','worker'], wip: ['owner','manager','worker'], ready: ['owner','manager','worker'],
+  models: ['owner','manager'], inventory: ['owner','manager'], purchases: ['owner','manager'],
+  sales: ['owner','manager'], invoices: ['owner','manager'], customers: ['owner','manager'],
+  suppliers: ['owner','manager'], collections: ['owner','manager','accountant'],
+  expenses: ['owner','manager','accountant'], accounts: ['owner','manager','accountant'],
+  'supplier-payments': ['owner','manager','accountant'], 'opening-setup': ['owner','manager'],
+};
+function myRoles() {
+  const r = window.__masna3iRoles;
+  return Array.isArray(r) && r.length ? r : ['owner'];
+}
+function hasRole(list) {
+  if (!list || !list.length) return true;
+  const mine = myRoles();
+  return mine.includes('owner') || list.some((x) => mine.includes(x));
+}
+window.masna3iHasRole = hasRole;
+window.masna3iMyRoles = myRoles;
+
 const ROUTES = {
   dashboard: 'dashboardView',
   models: 'modelsView',
@@ -323,6 +352,7 @@ async function buildShell() {
     const items = group.ids
       .map((id) => navMap.get(id))
       .filter(Boolean)
+      .filter(([id]) => hasRole(SCREEN_ROLES[id]))
       .map(([id, icon, label]) => `<button class="nav-item" data-nav="${id}"><span>${icon}</span><strong>${label}</strong></button>`)
       .join('');
     return `<div class="nav-group${index > 0 ? ' with-divider' : ''}"><div class="nav-group-label">${group.label}</div>${items}</div>`;
@@ -335,7 +365,7 @@ async function buildShell() {
       <aside class="sidebar">
         <div class="side-brand"><span class="brand-mark">م</span><div><b>مصنعي</b><small>إدارة أسهل .. إنتاج أفضل</small></div></div>
         <nav>${groupedNav}</nav>
-        <div class="side-footer"><div class="factory-chip"><b>${escapeHtml(state.factory?.name || 'المصنع')}</b><span>${escapeHtml(state.membership?.role || '')}</span></div><button id="logout" class="logout">↪ تسجيل الخروج</button></div>
+        <div class="side-footer"><div class="factory-chip"><b>${escapeHtml(state.factory?.name || 'المصنع')}</b><span>${escapeHtml(myRoles().join(' · '))}</span></div><button id="logout" class="logout">↪ تسجيل الخروج</button></div>
       </aside>
       <main class="content-shell">
         <header class="topbar"><div class="topbar-lead"><button id="navToggle" class="icon-button nav-toggle" aria-label="القائمة" title="القائمة">☰</button><div><span class="crumb">مصنعي /</span><h1 id="pageHeading">الرئيسية</h1></div></div><div class="top-actions"><button id="refresh" class="icon-button" title="تحديث">↻</button><div class="user-chip"><span class="avatar">${escapeHtml((email[0] || 'م').toUpperCase())}</span><div><b>${escapeHtml(email || 'المستخدم')}</b><small>${escapeHtml(todayLabel)}</small></div></div></div></header>
@@ -379,6 +409,17 @@ async function renderRoute(force = false) {
   if (!document.getElementById('view')) await buildShell();
   if (token !== renderToken) return;
   setActiveNav(key);
+  const canWrite = hasRole(WRITE_ROLES[key]);
+  document.body.dataset.canWrite = canWrite ? '1' : '0';
+  document.getElementById('roleNote')?.remove();
+  if (!canWrite) {
+    const note = document.createElement('div');
+    note.id = 'roleNote';
+    note.className = 'role-note';
+    note.textContent = 'عرض فقط — دورك الحالي مش بيسمح بالكتابة في الشاشة دي';
+    const view = document.getElementById('view');
+    if (view && view.parentElement) view.parentElement.insertBefore(note, view);
+  }
 
   const loader = resolveRoute(key);
   if (typeof loader !== 'function') {
@@ -434,10 +475,11 @@ async function route() {
     const { data: { session } } = await client.auth.getSession();
     if (!session) return loginScreen();
     state.user = session.user;
-    const { data: memberships, error } = await client.from('factory_memberships').select('factory_id,role,active').eq('user_id', session.user.id).eq('active', true);
+    const { data: memberships, error } = await client.from('factory_memberships').select('factory_id,role,roles,active').eq('user_id', session.user.id).eq('active', true);
     if (error) return loginScreen(`تعذر قراءة صلاحية المصنع: ${error.message}`);
     if (!memberships?.length) return onboardingScreen();
     state.membership = memberships[0];
+    window.__masna3iRoles = (memberships[0].roles && memberships[0].roles.length) ? memberships[0].roles : [memberships[0].role];
     const { data: factories, error: factoryError } = await client.from('factories').select('id,name,active').eq('id', memberships[0].factory_id).limit(1);
     if (factoryError) return loginScreen(`تعذر قراءة المصنع: ${factoryError.message}`);
     state.factory = factories?.[0] || null;

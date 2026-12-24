@@ -127,11 +127,21 @@ function pageTitle(key) {
   return NAV.find(([id]) => id === titleKey)?.[2] || 'مصنعي';
 }
 
-function draftKey(form) {
-  if (!form || form.dataset.draftSkip === 'true' || form.id === 'loginForm' || form.id === 'factoryForm') return null;
+// مفتاح المسودة: لو المصنع لسه ما اتحملش وقت الحفظ بيتكتب 'unknown'،
+// فلازم وقت الرجوع ندور على المفتاحين وإلا المسودة تضيع.
+function draftKeys(form) {
+  if (!form || form.dataset.draftSkip === 'true' || form.id === 'loginForm' || form.id === 'factoryForm') return [];
   const id = form.id || form.dataset.draftId;
-  if (!id) return null;
-  return DRAFT_PREFIX + (state.factory?.id || 'unknown') + ':' + (location.hash || '#dashboard') + ':' + id;
+  if (!id) return [];
+  const suffix = (location.hash || '#dashboard') + ':' + id;
+  const current = state.factory?.id || 'unknown';
+  const keys = [DRAFT_PREFIX + current + ':' + suffix];
+  keys.push(DRAFT_PREFIX + (current === 'unknown' ? '__none__' : 'unknown') + ':' + suffix);
+  return keys;
+}
+
+function draftKey(form) {
+  return draftKeys(form)[0] || null;
 }
 
 function saveDraft(form) {
@@ -174,11 +184,14 @@ function applyDraft(form, payload) {
 
 function restoreDraft(form) {
   if (!form) return;
-  const key = draftKey(form);
-  if (!key) return;
+  const keys = draftKeys(form);
+  if (!keys.length) return;
   if (form.dataset.draftDirty === 'true') return;
   let payload = null;
-  try { payload = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) {}
+  for (const key of keys) {
+    try { payload = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { payload = null; }
+    if (payload?.fields?.length) break;
+  }
   if (!payload?.fields?.length) return;
   const last = DRAFT_SEEN.get(form) || 0;
   if (Date.now() - last < 40) return;

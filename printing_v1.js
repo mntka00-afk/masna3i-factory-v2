@@ -111,7 +111,7 @@
 
 
     // ===== هوية الفاتورة: المصنع من الإعدادات، وخيوط بلوك ثابت في الكود =====
-    const CHIOUT = { name: 'خيوط', phone: '0115 396 9767', whatsapp: '201153969767', logo: './chiout-logo.svg', qr: './chiout-qr.png' };
+    const CHIOUT = { name: 'خيوط', phone: '0115 396 9767', whatsapp: '201153969767', mark: './chiout-mark.svg', wordmark: './chiout-wordmark.svg', qr: './chiout-qr.png' };
     const factory = window.__masna3iFactory || {};
     const facName = factory.name || 'المصنع';
     const facPhones = (Array.isArray(factory.phones) ? factory.phones : []).filter(Boolean);
@@ -134,8 +134,10 @@
       + (facAddress ? '<small>' + esc(facAddress) + '</small>' : '')
       + '</div></div>';
     const chioutBlock = '<aside class="inv-chiout">'
-      + (CHIOUT.logo ? '<img class="inv-chiout-logo" src="' + CHIOUT.logo + '" alt="' + esc(CHIOUT.name) + '" onerror="this.style.display=\'none\'" />' : '')
-      + '<b>' + esc(CHIOUT.name) + '</b>'
+      + '<div class="inv-chiout-brand">'
+      + (CHIOUT.mark ? '<img class="inv-chiout-mark" src="' + CHIOUT.mark + '" alt="" onerror="this.style.display=\'none\'" />' : '')
+      + (CHIOUT.wordmark ? '<img class="inv-chiout-word" src="' + CHIOUT.wordmark + '" alt="' + esc(CHIOUT.name) + '" onerror="this.style.display=\'none\'" />' : '<b>' + esc(CHIOUT.name) + '</b>')
+      + '</div>'
       + (CHIOUT.phone ? '<span dir="ltr">' + esc(CHIOUT.phone) + '</span>' : '')
       + (smallQr ? '<img class="inv-chiout-qr" src="' + smallQr + '" alt="' + esc(CHIOUT.name) + ' واتساب" onerror="this.style.display=\'none\'" />' : '')
       + '</aside>';
@@ -162,8 +164,10 @@
       + '<b>' + esc(facName) + '</b>' + facPhones.slice(0, 2).map((ph) => '<small dir="ltr">' + esc(ph) + '</small>').join('') + '</header>'
       + (bigQr ? '<div class="th-wa"><img src="' + bigQr + '" alt="واتساب المصنع" /><span>واتساب</span></div>' : '')
       + '<div class="th-chiout">'
-        + (CHIOUT.logo ? '<img class="th-chiout-logo" src="' + CHIOUT.logo + '" alt="' + esc(CHIOUT.name) + '" onerror="this.style.display=\'none\'" />' : '')
-        + '<b>' + esc(CHIOUT.name) + '</b>'
+        + '<div class="th-chiout-brand">'
+        + (CHIOUT.mark ? '<img class="th-chiout-mark" src="' + CHIOUT.mark + '" alt="" onerror="this.style.display=\'none\'" />' : '')
+        + (CHIOUT.wordmark ? '<img class="th-chiout-word" src="' + CHIOUT.wordmark + '" alt="' + esc(CHIOUT.name) + '" onerror="this.style.display=\'none\'" />' : '<b>' + esc(CHIOUT.name) + '</b>')
+        + '</div>'
         + (CHIOUT.phone ? '<span dir="ltr">' + esc(CHIOUT.phone) + '</span>' : '')
         + (smallQr ? '<img class="th-chiout-qr" src="' + smallQr + '" alt="' + esc(CHIOUT.name) + ' واتساب" onerror="this.style.display=\'none\'" />' : '')
       + '</div>'

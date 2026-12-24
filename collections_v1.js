@@ -4,17 +4,17 @@
   async function collectionsView() {
   const [customerBalances, invoiceBalances, collections, accounts] = await Promise.all([
     fetchOne('v_customer_account_balances', 'customer_id,code,name,amount_due,customer_credit'),
-    fetchOne('v_invoice_balances', 'invoice_id,invoice_number,invoice_date,customer_id,outstanding_total'),
+    fetchOne('v_invoice_balances', 'invoice_id,invoice_number,invoice_date,customer_id,net_total,is_cancelled'),
     fetchOne('collections', 'id,collection_date,account_id,amount,reference,created_at,reversal_of_id'),
     fetchOne('money_accounts', 'id,name,kind,active'),
   ]);
 
   const debtors = customerBalances.filter((r) => Number(r.amount_due || 0) > 0);
   const unassignedOpenInvoices = invoiceBalances.filter(
-    (r) => !r.customer_id && Number(r.outstanding_total || 0) > 0
+    (r) => !r.customer_id && !r.is_cancelled && Number(r.net_total || 0) > 0
   );
   const unassignedOutstanding = unassignedOpenInvoices.reduce(
-    (s, r) => s + Number(r.outstanding_total || 0), 0
+    (s, r) => s + Number(r.net_total || 0), 0
   );
   const totalOutstanding = debtors.reduce((s, r) => s + Number(r.amount_due || 0), 0);
   const totalCollected = collections.reduce((s, r) => s + Number(r.amount || 0), 0);
@@ -31,12 +31,12 @@
       <td>${r.reversal_of_id ? '<span class="status-pill neutral">مستند إلغاء</span>' : '<span class="status-pill ok">مسجل</span>'}</td>
       <td>${r.reversal_of_id
         ? '—'
-        : `<button type="button" class="table-button" data-alloc-collection="${escapeHtml(r.id)}">توزيع</button> <button type="button" class="table-button" data-cancel-collection="${escapeHtml(r.id)}" data-cancel-label="${escapeHtml(r.reference || '')}">إلغاء</button>`}</td>
+        : `<button type="button" class="table-button" data-cancel-collection="${escapeHtml(r.id)}" data-cancel-label="${escapeHtml(r.reference || '')}">إلغاء</button>`}</td>
     </tr>`);
 
   document.getElementById('view').innerHTML = `
     <div class="hero">
-      <div><h2>التحصيلات</h2><p>ابدأ من حساب العميل وسجل التحصيل على حسابه مباشرة. الفواتير للمراجعة والتنظيم فقط.</p></div>
+      <div><h2>التحصيلات</h2><p>التحصيل بينزل على حساب العميل ككل، مش على فاتورة معينة. الفواتير للمراجعة والتنظيم فقط.</p></div>
       <button class="button" data-open-customer-picker>＋ تحصيل من عميل</button>
     </div>
     ${!activeAccounts.length ? `<div class="panel note-panel">
@@ -56,7 +56,7 @@
       ${statCard('↗', 'العملاء القابلون للتحصيل', qty(debtors.length), 'ابدأ من حساب العميل')}
     </div>
     <div class="panel">
-      <div class="panel-head"><div><h3>حسابات العملاء المفتوحة</h3><span>التحصيل يتم على حساب العميل مباشرة، والفواتير تظهر داخل حسابه للمراجعة فقط.</span></div></div>
+      <div class="panel-head"><div><h3>حسابات العملاء المفتوحة</h3><span>التحصيل على حساب العميل ككل. العميل يقدر يدفع أكتر من فواتيره والباقي يبقى رصيد لصالحه.</span></div></div>
       ${table(['العميل','الكود','المستحق','لصالح العميل','الإجراء'], debtors.map((r) => `
         <tr>
           <td><b>${escapeHtml(r.name)}</b></td>

@@ -90,7 +90,7 @@
     ] = await Promise.all([
       supabase.from('customers').select('id,code,name,phone,address,notes').eq('id', customerId).limit(1),
       supabase.from('v_customer_account_balances').select('*').eq('customer_id', customerId).limit(1),
-      supabase.from('v_invoice_balances').select('invoice_id,invoice_number,invoice_date,customer_id,invoice_total,collected_total,outstanding_total,sale_kind').eq('customer_id', customerId).order('invoice_date', { ascending: true }),
+      supabase.from('v_invoice_balances').select('invoice_id,invoice_number,invoice_date,customer_id,invoice_total,net_total,is_cancelled,sale_kind').eq('customer_id', customerId).order('invoice_date', { ascending: true }),
       supabase.from('v_customer_account_statement').select('event_date,event_type,event_label,reference,notes,debit_amount,credit_amount,running_balance').eq('customer_id', customerId).order('event_date', { ascending: true }),
       supabase.from('money_accounts').select('id,name,kind,active').order('name'),
     ]);
@@ -105,7 +105,7 @@
     if (!customer) return;
     const balance = balances?.[0] || {};
     const invoices = invoiceBalances || [];
-    const openInvoices = invoices.filter((x) => Number(x.outstanding_total || 0) > 0);
+    const openInvoices = invoices.filter((x) => !x.is_cancelled && Number(x.net_total || 0) > 0);
     const activeAccounts = (accounts || []).filter((x) => x.active);
 
     const modal = document.createElement('div');
@@ -126,22 +126,22 @@
         </div>
 
         <div class="stats-grid three" style="margin-bottom:14px">
-          <div class="stat-card"><div><span>المطلوب حاليًا</span><strong>${money(balance.amount_due)}</strong><small>بعد التحصيلات</small></div></div>
-          <div class="stat-card"><div><span>إجمالي الفواتير</span><strong>${money(balance.billed_sales)}</strong><small>${qty(invoices.length)} فاتورة</small></div></div>
-          <div class="stat-card"><div><span>التحصيلات</span><strong>${money(balance.collected)}</strong><small>من الحركات المسجلة</small></div></div>
+          <div class="stat-card"><div><span>عليه</span><strong>${money(balance.billed_sales)}</strong><small>${qty(invoices.length)} فاتورة</small></div></div>
+          <div class="stat-card"><div><span>دفع</span><strong>${money(balance.collected)}</strong><small>كل التحصيلات المسجلة</small></div></div>
+          <div class="stat-card"><div><span>الباقي</span><strong>${Number(balance.net_balance || 0) < -0.004 ? money(Math.abs(balance.net_balance)) + ' لصالحه' : money(balance.amount_due)}</strong><small>${Number(balance.net_balance || 0) < -0.004 ? 'رصيد لصالح العميل' : 'عليه بعد الدفع'}</small></div></div>
         </div>
 
         <div id="customerCollectionPane" style="display:none;margin-bottom:14px"></div>
 
         <div class="panel" style="margin-bottom:14px">
           <div class="panel-head">
-            <div><h3>الفواتير</h3><span>الفواتير مستندات للمراجعة، أما الرصيد الفعلي والتحصيل فيُحسبان على حساب العميل.</span></div>
+            <div><h3>الفواتير</h3><span>الفواتير مستندات للمراجعة. الرصيد والتحصيل على حساب العميل ككل.</span></div>
           </div>
           <div id="customerInvoices"></div>
         </div>
 
         <div class="panel">
-          <div class="panel-head"><div><h3>كشف الحساب</h3><span>كل حركة مالية مرتبة زمنيًا.</span></div></div>
+          <div class="panel-head"><div><h3>كشف الحساب</h3><span>عليه (فواتير) / دفع (تحصيلات) / الباقي — مرتبة زمنيًا.</span></div></div>
           <div id="customerStatement"></div>
         </div>
       </div>`;
@@ -156,10 +156,11 @@
         <td><b>${esc(r.invoice_number)}</b></td>
         <td>${esc(r.invoice_date || '—')}</td>
         <td>${money(r.invoice_total)}</td>
-        <td>${esc(r.sale_kind === 'clearance_sale' ? 'بيع تصفية' : r.sale_kind === 'return_redelivery' ? 'إعادة تسليم مرتجع' : 'بيع عادي')}</td>
+        <td>${money(r.net_total)}</td>
+        <td>${r.is_cancelled ? '<span class="status-pill neutral">ملغاة</span>' : esc(r.sale_kind === 'clearance_sale' ? 'بيع تصفية' : r.sale_kind === 'return_redelivery' ? 'إعادة تسليم مرتجع' : 'بيع عادي')}</td>
       </tr>`).join('');
     modal.querySelector('#customerInvoices').innerHTML = invoiceRows
-      ? `<div class="table-wrap"><table><thead><tr><th>الفاتورة</th><th>التاريخ</th><th>الإجمالي</th><th>نوع البيع</th></tr></thead><tbody>${invoiceRows}</tbody></table></div>`
+      ? `<div class="table-wrap"><table><thead><tr><th>الفاتورة</th><th>التاريخ</th><th>الإجمالي</th><th>الصافي</th><th>نوع البيع</th></tr></thead><tbody>${invoiceRows}</tbody></table></div>`
       : '<div class="empty-state"><b>لا توجد فواتير لهذا العميل حتى الآن.</b><span>عند تسجيل بيع باسم العميل ستظهر الفاتورة هنا.</span></div>';
 
     const statementRows = (statement || []).map((r) => `<tr>
@@ -171,7 +172,7 @@
       <td><b>${money(r.running_balance)}</b></td>
     </tr>`).join('');
     modal.querySelector('#customerStatement').innerHTML = statementRows
-      ? `<div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الحركة</th><th>المرجع / البيان</th><th>مدين</th><th>دائن</th><th>الرصيد</th></tr></thead><tbody>${statementRows}</tbody></table></div>`
+      ? `<div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الحركة</th><th>المرجع / البيان</th><th>عليه</th><th>دفع</th><th>الباقي</th></tr></thead><tbody>${statementRows}</tbody></table></div>`
       : '<div class="empty-state"><b>لا توجد حركة مالية.</b><span>سيظهر كشف الحساب بعد أول عملية بيع أو تحصيل.</span></div>';
 
     const pane = modal.querySelector('#customerCollectionPane');
@@ -186,16 +187,12 @@
       }
 
       const due = Math.max(Number(balance.amount_due || 0), 0);
-      if (!(due > 0)) {
-        pane.innerHTML = '<div class="panel note-panel"><h3>لا يوجد رصيد مستحق على هذا العميل</h3><p>الفواتير الظاهرة للحساب للمراجعة فقط.</p></div>';
-        return;
-      }
 
       pane.innerHTML = `
         <div class="panel" style="border:1px dashed #cbd5e1">
-          <div class="panel-head"><div><h3>تحصيل من ${esc(customer.name)}</h3><span>اكتب الدفعة الفعلية على حساب العميل. لا تحتاج لاختيار فاتورة.</span></div><strong>${money(due)}</strong></div>
+          <div class="panel-head"><div><h3>تحصيل من ${esc(customer.name)}</h3><span>اكتب الدفعة الفعلية على حساب العميل. لا تحتاج لاختيار فاتورة، ويقدر يدفع أكتر من المستحق.</span></div><strong>${money(due)}</strong></div>
           <div class="form-grid">
-            <label>مبلغ التحصيل<input id="customerCollectionAmount" type="number" min="0.01" max="${due}" step="0.01" placeholder="مثال: 1000" /></label>
+            <label>مبلغ التحصيل<input id="customerCollectionAmount" type="number" min="0.01" step="0.01" placeholder="مثال: 1000" /></label>
             <label>الحساب المستلم<select id="customerCollectionAccount"><option value="">اختر الحساب</option>${activeAccounts.map(a => '<option value="' + esc(a.id) + '">' + esc(a.name) + ' — ' + kindLabel(a.kind) + '</option>').join('')}</select></label>
           </div>
           <div class="form-grid">
@@ -203,7 +200,7 @@
             <label>المرجع<input id="customerCollectionReference" maxlength="120" placeholder="رقم إيصال / تحويل (اختياري)" /></label>
           </div>
           <label>ملاحظات<input id="customerCollectionNotes" maxlength="300" placeholder="ملاحظات (اختياري)" /></label>
-          <div class="allocation-total"><span>الرصيد بعد التحصيل</span><strong id="customerAfterCollection">${money(due)}</strong></div>
+          <div class="allocation-total"><span>الباقي بعد التحصيل</span><strong id="customerAfterCollection">${money(due)}</strong></div>
           <div class="modal-actions"><button type="button" class="button secondary" id="cancelCustomerCollection">إغلاق التحصيل</button><button type="button" class="button" id="saveCustomerCollection">حفظ التحصيل</button></div>
           <div id="customerCollectionStatus" class="modal-status"></div>
         </div>`;
@@ -214,9 +211,10 @@
       const save = modal.querySelector('#saveCustomerCollection');
       const refresh = () => {
         const n = Number(amount.value || 0);
-        after.textContent = money(Math.max(due - n, 0));
+        const left = due - n;
+        after.textContent = left < -0.004 ? money(Math.abs(left)) + ' لصالح العميل' : money(Math.max(left, 0));
         status.className = 'modal-status';
-        status.textContent = n > due ? 'مبلغ التحصيل أكبر من رصيد العميل الحالي.' : '';
+        status.textContent = left < -0.004 ? 'الدفعة أكبر من المستحق: الفرق هيسجل رصيد لصالح العميل.' : '';
       };
       amount.addEventListener('input', refresh);
       modal.querySelector('#cancelCustomerCollection').onclick = () => { pane.style.display = 'none'; };
@@ -225,7 +223,6 @@
         const n = Number(amount.value || 0);
         const accountId = modal.querySelector('#customerCollectionAccount').value;
         if (!(n > 0)) return status.textContent = 'مبلغ التحصيل يجب أن يكون أكبر من صفر.';
-        if (n > due) return status.textContent = 'مبلغ التحصيل أكبر من رصيد العميل الحالي.';
         if (!accountId) return status.textContent = 'اختر الحساب المستلم.';
         save.disabled = true;
         save.textContent = 'جارٍ الحفظ…';

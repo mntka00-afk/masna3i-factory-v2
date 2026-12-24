@@ -16,9 +16,10 @@
     sale: 'بيع',
     clearance_sale: 'بيع تصفية',
     return_redelivery: 'إعادة تسليم مرتجع',
-    collection: 'تحصيل',
+    collection: 'دفع',
     return: 'مرتجع عميل',
     opening_balance: 'رصيد افتتاحي',
+    invoice_cancellation: 'إلغاء فاتورة',
     purchase: 'شراء',
     supplier_payment: 'دفعة للمورد',
     supplier_return: 'مرتجع شراء'
@@ -52,9 +53,9 @@
     const summary = customerMode
       ? [
           ['الرصيد الافتتاحي', money(balance.opening_receivable)],
-          ['إجمالي الفواتير', money(balance.billed_sales)],
-          ['التحصيلات', money(balance.collected)],
-          ['المطلوب حاليًا', money(balance.amount_due)],
+          ['عليه (فواتير)', money(balance.billed_sales)],
+          ['دفع (تحصيلات)', money(balance.collected)],
+          ['الباقي', money(balance.amount_due)],
           ['رصيد لصالح العميل', money(balance.customer_credit)]
         ]
       : [
@@ -104,7 +105,9 @@
       ].join(''));
 
       body.innerHTML = typeof table === 'function'
-        ? table(['التاريخ','الحركة','المرجع / البيان','مدين','دائن','الرصيد'], rows, 'لا توجد حركة في الفترة المحددة.')
+        ? table(customerMode
+            ? ['التاريخ','الحركة','المرجع / البيان','عليه','دفع','الباقي']
+            : ['التاريخ','الحركة','المرجع / البيان','مدين','دائن','الرصيد'], rows, 'لا توجد حركة في الفترة المحددة.')
         : '<div class="empty-state">لا توجد حركة في الفترة المحددة.</div>';
     };
 

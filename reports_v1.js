@@ -55,7 +55,7 @@
       client.from('v_wip_balances').select('model_id,model_code,model_name,wip_pieces'),
       client.from('v_money_balances').select('account_id,name,kind,active,balance').eq('active', true),
       client.from('v_reporting_daily_clearance').select('report_date,clearance_sales,clearance_cogs,clearance_result').gte('report_date', from).lte('report_date', to),
-      client.from('v_invoice_balances').select('invoice_id,invoice_number,invoice_date,customer_id,invoice_total,collected_total,outstanding_total,returned_credit_total,sale_kind'),
+      client.from('v_invoice_balances').select('invoice_id,invoice_number,invoice_date,customer_id,invoice_total,net_total,returned_credit_total,is_cancelled,sale_kind'),
       client.from('v_sales_report').select('invoice_id,invoice_number,invoice_date,customer_id,sale_kind,pieces,sales_amount').gte('invoice_date', from).lte('invoice_date', to),
       client.from('v_purchase_totals').select('purchase_invoice_id,supplier_id,total_amount'),
       client.from('money_movements').select('id,account_id,direction,amount,source_type,movement_date,reference,notes').gte('movement_date', from).lte('movement_date', to),
@@ -138,7 +138,10 @@
 
       // أعلى وأقدم مديونية
       const owingCustomers = d.customers.filter((c) => Number(c.amount_due || 0) > 0).sort((a, b) => Number(b.amount_due) - Number(a.amount_due));
-      const openInvoices = d.invoices.filter((i) => Number(i.outstanding_total || 0) > 0 && i.sale_kind !== 'return_redelivery').sort((a, b) => String(a.invoice_date).localeCompare(String(b.invoice_date)));
+      const owingIds = new Set(d.customers.filter((c) => Number(c.amount_due || 0) > 0).map((c) => c.customer_id));
+      const openInvoices = d.invoices
+        .filter((i) => !i.is_cancelled && Number(i.net_total || 0) > 0 && i.sale_kind !== 'return_redelivery' && owingIds.has(i.customer_id))
+        .sort((a, b) => String(a.invoice_date).localeCompare(String(b.invoice_date)));
 
       // أكتر موديل اتباع + البضاعة الراكدة
       const byModel = new Map();

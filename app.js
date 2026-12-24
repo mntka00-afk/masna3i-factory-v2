@@ -146,22 +146,47 @@ function saveDraft(form) {
   try { localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), fields: data })); } catch (_) {}
 }
 
-function restoreDraft(form) {
-  if (!form || form.dataset.draftRestored === 'true') return;
-  form.dataset.draftRestored = 'true';
-  const key = draftKey(form);
-  if (!key) return;
-  let payload = null;
-  try { payload = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) {}
-  if (!payload?.fields?.length) return;
+// المسودة بترجع للنموذج حتى لو النموذج أو خياراته اتولدوا بعد تحميل الصفحة:
+// بنحاول كذا مرة، وبنعيد المحاولة لأي نموذج جديد في الصفحة.
+const DRAFT_RETRY_MS = [0, 80, 250, 600, 1200, 2500];
+const DRAFT_SEEN = new WeakMap();
+
+function applyDraft(form, payload) {
   const fields = [...form.querySelectorAll('input,select,textarea')].filter((field) => field.type !== 'password');
   const byKey = new Map(fields.map((field, index) => [field.name || field.id || field.dataset.draftField || (field.tagName + ':' + index), field]));
+  let applied = 0;
   payload.fields.forEach((saved) => {
     const field = byKey.get(saved.key);
     if (!field) return;
-    if (field.type === 'checkbox' || field.type === 'radio') field.checked = !!saved.checked;
-    else field.value = saved.value ?? '';
+    if (field.type === 'checkbox' || field.type === 'radio') {
+      if (field.checked !== !!saved.checked) { field.checked = !!saved.checked; applied += 1; }
+      return;
+    }
+    if (String(field.value ?? '') === String(saved.value ?? '')) return;
+    field.value = saved.value ?? '';
+    // لو القيمة مش موجودة في خيارات القائمة (لسه بتتحمل) بنسيبها للمحاولة اللي بعدها
+    if (field.tagName === 'SELECT' && field.value !== String(saved.value ?? '')) return;
+    applied += 1;
+    field.dispatchEvent(new Event('change', { bubbles: true }));
   });
+  return applied;
+}
+
+function restoreDraft(form) {
+  if (!form) return;
+  const key = draftKey(form);
+  if (!key) return;
+  if (form.dataset.draftDirty === 'true') return;
+  let payload = null;
+  try { payload = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) {}
+  if (!payload?.fields?.length) return;
+  const last = DRAFT_SEEN.get(form) || 0;
+  if (Date.now() - last < 40) return;
+  DRAFT_SEEN.set(form, Date.now());
+  DRAFT_RETRY_MS.forEach((delay) => setTimeout(() => {
+    if (!form.isConnected || form.dataset.draftDirty === 'true') return;
+    applyDraft(form, payload);
+  }, delay));
 }
 
 function enableDraftPersistence() {
@@ -170,7 +195,10 @@ function enableDraftPersistence() {
 
   const capture = (event) => {
     const form = event.target.closest?.('form');
-    if (form) saveDraft(form);
+    if (!form) return;
+    // المستخدم كتب بنفسه: المسودة المحفوظة مالهاش الحق تغيّر اللي كتبه
+    if (event.isTrusted) form.dataset.draftDirty = 'true';
+    saveDraft(form);
   };
   const restoreOnFocus = (event) => {
     const form = event.target.closest?.('form');
@@ -192,6 +220,24 @@ function enableDraftPersistence() {
   }, true);
 
   document.querySelectorAll('form').forEach(restoreDraft);
+
+  // أي نموذج بيتضاف بعد كده (نوافذ، تبويبات) بياخد المسودة برضه
+  let queued = false;
+  const observer = new MutationObserver((records) => {
+    if (queued) return;
+    queued = true;
+    setTimeout(() => {
+      queued = false;
+      records.forEach((record) => {
+        record.addedNodes.forEach((node) => {
+          if (node.nodeType !== 1) return;
+          const forms = node.tagName === 'FORM' ? [node] : [...(node.querySelectorAll?.('form') || [])];
+          forms.forEach(restoreDraft);
+        });
+      });
+    }, 30);
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
 }
 function setStatus(text, kind = '') {
   const node = document.querySelector('.global-status');

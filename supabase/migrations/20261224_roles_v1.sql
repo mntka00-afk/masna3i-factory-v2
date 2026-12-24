@@ -118,3 +118,6 @@ grant update on public.factories to authenticated;
 drop policy if exists factories_member_update on public.factories;
 create policy factories_member_update on public.factories for UPDATE to authenticated
   using (private.is_factory_member(id)) with check (private.is_factory_member(id));
+
+-- 7) صلاحيات إدارة المستخدمين (كانت ممنوعة على مستوى الجدول) — البوابة owner فقط من السياسات
+grant insert, update, delete on public.factory_memberships to authenticated;

@@ -25,7 +25,8 @@
       rpc: 'cancel_sale_invoice',
       idParam: 'p_invoice_id',
       prefix: 'CAN-INV-',
-      note: 'الإلغاء بيرجّع كل القطع للمخزون ويعكس إيراد الفاتورة وتكلفتها. لو الفاتورة عليها تحصيلات، الغي التحصيل الأول.',
+      dateParam: 'p_cancel_date',
+      note: 'الإلغاء بيرجّع كل القطع للمخزون ويشيل مديونية الفاتورة، والتحصيلات تفضل محسوبة للعميل. الإلغاء مستند مرقّم برقم وسبب.',
     },
   };
 
@@ -78,7 +79,7 @@
         [cfg.idParam]: id,
         p_document_number: doc,
         p_reason: reason,
-        p_reversal_date: String(fd.get('date') || today()),
+        [cfg.dateParam || 'p_reversal_date']: String(fd.get('date') || today()),
       };
       const db = window.__masna3iClient || client;
       if (!db) {

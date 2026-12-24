@@ -234,10 +234,16 @@
       const sheet = root.querySelector('.invoice-sheet.a4');
       const pagesEl = sheet?.querySelector('.inv-pages');
       if (!sheet || !pagesEl) return;
+      // عدد الصفحات = محتوى الورقة ÷ المساحة الصالحة جوه نفس الهوامش.
+      // (قبل كده كان بيقارن ارتفاع الورقة الكامل — وده دايمًا 297مم بسبب min-height — بالمساحة الصالحة،
+      // فكان بيقول صفحتين لأي فاتورة حتى لو داخلة في صفحة.)
       const mmPx = 96 / 25.4;
-      const usable = (297 - 20) * mmPx;
-      const h = sheet.scrollHeight;
-      const pages = Math.max(1, Math.ceil(h / usable));
+      const cs = getComputedStyle(sheet);
+      const padTop = parseFloat(cs.paddingTop) || 0;
+      const padBottom = parseFloat(cs.paddingBottom) || 0;
+      const pageContent = (297 * mmPx) - padTop - padBottom;
+      const h = Math.max(0, sheet.scrollHeight - padTop - padBottom);
+      const pages = Math.max(1, Math.ceil((h - 1) / pageContent));
       const ar = (n) => String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
       if (pages > 1) pagesEl.textContent = 'صفحة ١ من ' + ar(pages) + ' — ';
     })();

@@ -119,3 +119,9 @@ body.view-thermal .invoice-sheet.thermal{display:block!important}
   }
   body.printing-invoice .invoice-sheet.a4{padding-top:12mm}
 }
+.invoice-sheet .inv-title h1{font-size:15pt;margin:0 0 3px}
+.invoice-sheet .inv-title p{font-size:8.5pt;margin:1px 0}
+.invoice-sheet .inv-factory-text b.inv-factory-name{font-size:12pt}
+.invoice-sheet .inv-factory-text span{font-size:8pt}
+.invoice-sheet .inv-factory-text small{font-size:7pt}
+.invoice-sheet .inv-logo{height:10mm}

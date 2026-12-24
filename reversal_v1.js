@@ -52,12 +52,12 @@
       <div class="modal-head"><div><span class="eyebrow">مستند إلغاء</span><h3 id="cancelDocTitle">${escapeHtml(cfg.title)}</h3><span>${escapeHtml(label || '')}</span></div><button type="button" class="modal-close" data-close-cancel>×</button></div>
       <form id="cancelDocForm" class="modal-form">
         <label>رقم مستند الإلغاء*<input name="doc" required maxlength="60" value="${suggestion(cfg.prefix)}" /></label>
-        <label>تاريخ الإلغاء*<input name="date" type="date" required value="${today()}" /></label>
-        ${cfg.outcomes ? `<fieldset class="cancel-outcome" style="border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin:0">
+        <label>تاريخ الإلغاء*<input name="date" type="date" required value="${today()}" /><span class="subtext">بصيغة يوم-شهر-سنة</span></label>
+        ${cfg.outcomes ? `<fieldset class="cancel-outcome" dir="rtl" style="border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin:0;direction:rtl;text-align:right">
           <legend style="font-weight:700;padding:0 6px">البضاعة رجعت إزاي؟*</legend>
-          ${cfg.outcomes.map((o) => `<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0;cursor:pointer">
-            <input type="radio" name="outcome" value="${o.value}" required style="margin-top:4px" />
-            <span><b>${escapeHtml(o.label)}</b><br><span class="subtext">${escapeHtml(o.hint)}</span></span>
+          ${cfg.outcomes.map((o) => `<label dir="rtl" style="display:flex;flex-direction:row;direction:rtl;gap:10px;align-items:flex-start;justify-content:flex-start;margin:6px 0;cursor:pointer;text-align:right">
+            <input type="radio" name="outcome" value="${o.value}" required style="margin:4px 0 0;flex:0 0 auto" />
+            <span style="text-align:right"><b>${escapeHtml(o.label)}</b><br><span class="subtext">${escapeHtml(o.hint)}</span></span>
           </label>`).join('')}
         </fieldset>` : ''}
         <label>سبب الإلغاء*<textarea name="reason" rows="3" required minlength="3" maxlength="300" placeholder="مثال: المبلغ غلط / العميل دفع بالغلط / دفعة على مورد غلط"></textarea></label>

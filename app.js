@@ -242,6 +242,7 @@ function enableDraftPersistence() {
   }, true);
 
   document.querySelectorAll('form').forEach(restoreDraft);
+  enhanceDates(document);
 
   // أي نموذج بيتضاف بعد كده (نوافذ، تبويبات) بياخد المسودة برضه
   let queued = false;
@@ -255,12 +256,67 @@ function enableDraftPersistence() {
           if (node.nodeType !== 1) return;
           const forms = node.tagName === 'FORM' ? [node] : [...(node.querySelectorAll?.('form') || [])];
           forms.forEach(restoreDraft);
+          enhanceDates(node.tagName === 'FORM' ? node : node);
         });
       });
     }, 30);
   });
   observer.observe(document.body, { childList: true, subtree: true });
 }
+// ===== توحيد شكل التاريخ في كل الشاشات: يوم-شهر-سنة =====
+// المتصفح بيعرض حقل التاريخ بصيغة لغته (شهر/يوم/سنة)، فبنحط جنبه حقل ظاهر
+// بصيغة يوم-شهر-سنة، والحقل الأصلي بيفضل شغال بنفس القيمة (سنة-شهر-يوم) لكل الكود القديم.
+function isoToDmy(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : '';
+}
+function dmyToIso(txt) {
+  const m = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(String(txt || '').trim());
+  if (!m) return null;
+  const d = Number(m[1]); const mo = Number(m[2]); const y = Number(m[3]);
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCDate() !== d || dt.getUTCMonth() !== mo - 1) return null;
+  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+function enhanceDateInput(el) {
+  if (!el || el.dataset.dateUi === '1' || el.type !== 'date') return;
+  el.dataset.dateUi = '1';
+  const txt = document.createElement('input');
+  txt.type = 'text';
+  txt.dir = 'ltr';
+  txt.inputMode = 'numeric';
+  txt.autocomplete = 'off';
+  txt.placeholder = 'يوم-شهر-سنة';
+  txt.className = el.className;
+  txt.value = isoToDmy(el.value);
+  txt.dataset.dateDisplay = '1';
+  el.style.display = 'none';
+  el.after(txt);
+
+  const syncFromText = () => {
+    const raw = txt.value.trim();
+    if (!raw) { el.value = ''; txt.setCustomValidity(''); return; }
+    const iso = dmyToIso(raw);
+    if (!iso) { txt.setCustomValidity('اكتب التاريخ بصيغة يوم-شهر-سنة'); return; }
+    txt.setCustomValidity('');
+    if (el.value !== iso) {
+      el.value = iso;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  };
+  txt.addEventListener('input', syncFromText);
+  txt.addEventListener('blur', () => { const iso = dmyToIso(txt.value); if (iso) txt.value = isoToDmy(iso); });
+  el.addEventListener('change', () => { txt.value = isoToDmy(el.value); });
+  if (el.required) txt.required = true;
+}
+
+function enhanceDates(root) {
+  (root || document).querySelectorAll?.('input[type="date"]').forEach(enhanceDateInput);
+}
+
 function setStatus(text, kind = '') {
   const node = document.querySelector('.global-status');
   if (!node) return;
@@ -506,6 +562,7 @@ async function renderRoute(force = false) {
     setStatus('جارٍ تحميل البيانات…');
     await loader();
     if (token !== renderToken) return;
+    enhanceDates(document);
     document.querySelectorAll('form:not([data-draft-restored])').forEach(restoreDraft);
     setStatus('');
   } catch (error) {

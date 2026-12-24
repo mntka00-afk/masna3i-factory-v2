@@ -126,3 +126,8 @@ body.view-thermal .invoice-sheet.thermal{display:block!important}
 .invoice-sheet .inv-factory-text small{font-size:7pt}
 .invoice-sheet .inv-logo{height:10mm}
 
+
+/* بلوكات إجماليات الفاتورة: الفاتورة / حساب العميل الآن، وسطر الرصيد السابق للعلم */
+.invoice-sheet .inv-block-title{margin:0 0 4px;font-size:11px;font-weight:700;color:#555;letter-spacing:.2px}
+.invoice-sheet .inv-prev{margin:8px 2px;font-size:11px;color:#555;border-top:1px dashed #bbb;border-bottom:1px dashed #bbb;padding:4px 2px}
+@media print{.invoice-sheet .inv-prev{color:#555}}

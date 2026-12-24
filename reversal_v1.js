@@ -26,6 +26,12 @@
       idParam: 'p_invoice_id',
       prefix: 'CAN-INV-',
       dateParam: 'p_cancel_date',
+      outcome: true,
+      outcomes: [
+        { value: 'good_ready', label: 'رجعت سليمة', hint: 'القطع ترجع للجاهز للبيع' },
+        { value: 'scrap', label: 'رجعت مخربوطة', hint: 'لوط تالف — مش للبيع' },
+        { value: 'lost', label: 'ضاعت / اتلفت', hint: 'مفيش قطع ترجع للمخزون' },
+      ],
       note: 'الإلغاء بيرجّع كل القطع للمخزون ويشيل مديونية الفاتورة، والتحصيلات تفضل محسوبة للعميل. الإلغاء مستند مرقّم برقم وسبب.',
     },
   };
@@ -47,6 +53,13 @@
       <form id="cancelDocForm" class="modal-form">
         <label>رقم مستند الإلغاء*<input name="doc" required maxlength="60" value="${suggestion(cfg.prefix)}" /></label>
         <label>تاريخ الإلغاء*<input name="date" type="date" required value="${today()}" /></label>
+        ${cfg.outcomes ? `<fieldset class="cancel-outcome" style="border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin:0">
+          <legend style="font-weight:700;padding:0 6px">البضاعة رجعت إزاي؟*</legend>
+          ${cfg.outcomes.map((o) => `<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0;cursor:pointer">
+            <input type="radio" name="outcome" value="${o.value}" required style="margin-top:4px" />
+            <span><b>${escapeHtml(o.label)}</b><br><span class="subtext">${escapeHtml(o.hint)}</span></span>
+          </label>`).join('')}
+        </fieldset>` : ''}
         <label>سبب الإلغاء*<textarea name="reason" rows="3" required minlength="3" maxlength="300" placeholder="مثال: المبلغ غلط / العميل دفع بالغلط / دفعة على مورد غلط"></textarea></label>
         <p class="subtext">${escapeHtml(cfg.note || 'المستند الأصلي مش هيتغير ومش هيتمسح. الإلغاء مستند جديد بيعكس أثره في الخزنة والأرصدة، وبيظهر في التقارير.')}</p>
         <div id="cancelDocStatus" class="modal-status"></div>
@@ -66,6 +79,12 @@
       const fd = new FormData(form);
       const reason = String(fd.get('reason') || '').trim();
       const doc = String(fd.get('doc') || '').trim();
+      const outcome = String(fd.get('outcome') || '').trim();
+      if (cfg.outcomes && !outcome) {
+        status.textContent = 'اختار حالة البضاعة الأول (رجعت سليمة / رجعت مخربوطة / ضاعت).';
+        status.className = 'modal-status error';
+        return;
+      }
       if (reason.length < 3) {
         status.textContent = 'اكتب سبب الإلغاء (٣ حروف على الأقل).';
         status.className = 'modal-status error';
@@ -81,6 +100,7 @@
         p_reason: reason,
         [cfg.dateParam || 'p_reversal_date']: String(fd.get('date') || today()),
       };
+      if (cfg.outcomes && outcome) params.p_outcome = outcome;
       const db = window.__masna3iClient || client;
       if (!db) {
         status.textContent = 'جلسة النظام غير جاهزة.';

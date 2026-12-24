@@ -3,7 +3,7 @@
 
   async function invoicesView() {
     const [balances, customers] = await Promise.all([
-      fetchOne('v_invoice_balances', 'invoice_id,invoice_number,invoice_date,customer_id,invoice_total,sale_kind'),
+      fetchOne('v_invoice_balances', 'invoice_id,invoice_number,invoice_date,customer_id,invoice_total,net_total,is_cancelled,sale_kind'),
       fetchOne('customers', 'id,name'),
     ]);
 
@@ -21,14 +21,15 @@
         <td>${escapeHtml(r.invoice_date || '—')}</td>
         <td>${escapeHtml(kind(r.sale_kind))}</td>
         <td><b>${money(r.invoice_total)}</b></td>
-        <td><button type="button" class="button secondary" data-print-invoice="${escapeHtml(r.invoice_id)}">عرض / طباعة</button>${r.sale_kind === 'normal_sale' ? ` <button type="button" class="table-button" data-edit-invoice="${escapeHtml(r.invoice_id)}">تعديل</button>` : ''}${r.sale_kind === 'clearance_sale' ? '' : ` <button type="button" class="table-button" data-cancel-invoice="${escapeHtml(r.invoice_id)}" data-cancel-label="${escapeHtml(r.invoice_number)}">إلغاء</button>`}</td>
+        <td>${r.is_cancelled ? '<span class="status-pill neutral">ملغاة</span>' : money(r.net_total)}</td>
+        <td><button type="button" class="button secondary" data-print-invoice="${escapeHtml(r.invoice_id)}">عرض / طباعة</button>${r.sale_kind === 'normal_sale' ? ` <button type="button" class="table-button" data-edit-invoice="${escapeHtml(r.invoice_id)}">تعديل</button>` : ''}${(r.sale_kind === 'clearance_sale' || r.is_cancelled) ? '' : ` <button type="button" class="table-button" data-cancel-invoice="${escapeHtml(r.invoice_id)}" data-cancel-label="${escapeHtml(r.invoice_number)}">إلغاء</button>`}</td>
       </tr>`;
     });
 
     document.getElementById('view').innerHTML = `
       <div class="hero"><div><h2>الفواتير</h2><p>سجل المستندات وفواتير البيع وتفاصيلها والطباعة.</p></div></div>
       <div class="panel invoice-rule"><b>قاعدة الحساب:</b> الفاتورة مستند للتنظيم والمراجعة، والتحصيل الفعلي يُسجل على حساب العميل.</div>
-      <div class="panel">${table(['رقم الفاتورة','العميل','التاريخ','نوع البيع','الإجمالي','الإجراء'], rows, 'لا توجد فواتير حتى الآن.')}</div>`;
+      <div class="panel">${table(['رقم الفاتورة','العميل','التاريخ','نوع البيع','الإجمالي','الصافي','الإجراء'], rows, 'لا توجد فواتير حتى الآن.')}</div>`;
 
     document.querySelectorAll('[data-print-invoice]').forEach((button) => button.addEventListener('click', () => {
       const fn = window.__printMasna3iInvoice;

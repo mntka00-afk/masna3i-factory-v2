@@ -126,7 +126,7 @@
         </div>
 
         <div class="stats-grid three" style="margin-bottom:14px">
-          <div class="stat-card"><div><span>عليه</span><strong>${money(balance.billed_sales)}</strong><small>${qty(invoices.length)} فاتورة</small></div></div>
+          <div class="stat-card"><div><span>عليه</span><strong>${money(balance.billed_sales)}</strong><small>${qty(invoices.filter((i) => !i.is_cancelled).length)} فاتورة</small></div></div>
           <div class="stat-card"><div><span>دفع</span><strong>${money(balance.collected)}</strong><small>كل التحصيلات المسجلة</small></div></div>
           <div class="stat-card"><div><span>الباقي</span><strong>${Number(balance.net_balance || 0) < -0.004 ? money(Math.abs(balance.net_balance)) + ' لصالحه' : money(balance.amount_due)}</strong><small>${Number(balance.net_balance || 0) < -0.004 ? 'رصيد لصالح العميل' : 'عليه بعد الدفع'}</small></div></div>
         </div>

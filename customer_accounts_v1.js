@@ -14,7 +14,7 @@
   const esc = (v) => String(v ?? '').replace(/[&<>'"]/g, (x) => ({
     '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&#34;'
   }[x]));
-  const money = (v) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(Number(v || 0)) + ' ج';
+  const money = (v) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0)) + ' ج';
   const qty = (v) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Number(v || 0));
   const today = () => new Date().toISOString().slice(0, 10);
   const kindLabel = (k) => k === 'cash' ? 'نقدية' : k === 'bank' ? 'بنك' : k || '—';

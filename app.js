@@ -110,7 +110,7 @@ const READ_CACHE = new Map();
 const READ_CACHE_TTL = 4000;
 let renderToken = 0;
 
-const currency = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+const currency = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const money = (value) => `${currency.format(Number(value || 0))} ج`;
 const isNegativeMoney = (value) => Number(value || 0) < -0.004;
@@ -256,7 +256,8 @@ function enableDraftPersistence() {
           if (node.nodeType !== 1) return;
           const forms = node.tagName === 'FORM' ? [node] : [...(node.querySelectorAll?.('form') || [])];
           forms.forEach(restoreDraft);
-          enhanceDates(node.tagName === 'FORM' ? node : node);
+          enhanceDates(node);
+          localizeDatesIn(node);
         });
       });
     }, 30);
@@ -278,6 +279,30 @@ function dmyToIso(txt) {
   const dt = new Date(Date.UTC(y, mo - 1, d));
   if (dt.getUTCDate() !== d || dt.getUTCMonth() !== mo - 1) return null;
   return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+// ===== توحيد شكل التاريخ المعروض: كل تاريخ في أي جدول أو قائمة يظهر يوم-شهر-سنة =====
+const ISO_DATE_TEXT = /(^|[^\d])(\d{4})-(\d{2})-(\d{2})(?=[^\d]|$)/g;
+
+function localizeDatesIn(root) {
+  if (!root) return;
+  const scope = root.nodeType === 1 ? root : document.body;
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      const parent = node.parentElement;
+      if (!parent) return NodeFilter.FILTER_REJECT;
+      const tag = parent.tagName;
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA') return NodeFilter.FILTER_REJECT;
+      if (parent.closest('[data-no-date-localize]')) return NodeFilter.FILTER_REJECT;
+      return /\d{4}-\d{2}-\d{2}/.test(node.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    },
+  });
+  const nodes = [];
+  let node;
+  while ((node = walker.nextNode())) nodes.push(node);
+  nodes.forEach((n) => {
+    n.nodeValue = n.nodeValue.replace(ISO_DATE_TEXT, (m, pre, y, mo, d) => `${pre}${d}-${mo}-${y}`);
+  });
 }
 
 function enhanceDateInput(el) {
@@ -563,6 +588,7 @@ async function renderRoute(force = false) {
     await loader();
     if (token !== renderToken) return;
     enhanceDates(document);
+    localizeDatesIn(document);
     document.querySelectorAll('form:not([data-draft-restored])').forEach(restoreDraft);
     setStatus('');
   } catch (error) {

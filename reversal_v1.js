@@ -55,10 +55,12 @@
         <label>تاريخ الإلغاء*<input name="date" type="date" required value="${today()}" /><span class="subtext">بصيغة يوم-شهر-سنة</span></label>
         ${cfg.outcomes ? `<fieldset class="cancel-outcome" dir="rtl" style="border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin:0;direction:rtl;text-align:right">
           <legend style="font-weight:700;padding:0 6px">البضاعة رجعت إزاي؟*</legend>
-          ${cfg.outcomes.map((o) => `<label dir="rtl" style="display:flex;flex-direction:row;direction:rtl;gap:10px;align-items:flex-start;justify-content:flex-start;margin:6px 0;cursor:pointer;text-align:right">
-            <input type="radio" name="outcome" value="${o.value}" required style="margin:4px 0 0;flex:0 0 auto" />
-            <span style="text-align:right"><b>${escapeHtml(o.label)}</b><br><span class="subtext">${escapeHtml(o.hint)}</span></span>
-          </label>`).join('')}
+          ${cfg.outcomes.map((o) => `<div dir="rtl" style="display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;margin:8px 0;direction:rtl;text-align:right">
+            <input id="oc-${o.value}" type="radio" name="outcome" value="${o.value}" required style="margin:5px 0 0;width:auto" />
+            <label for="oc-${o.value}" style="display:block;margin:0;padding:0;cursor:pointer;text-align:right;font-weight:400">
+              <b>${escapeHtml(o.label)}</b><br><span class="subtext">${escapeHtml(o.hint)}</span>
+            </label>
+          </div>`).join('')}
         </fieldset>` : ''}
         <label>سبب الإلغاء*<textarea name="reason" rows="3" required minlength="3" maxlength="300" placeholder="مثال: المبلغ غلط / العميل دفع بالغلط / دفعة على مورد غلط"></textarea></label>
         <p class="subtext">${escapeHtml(cfg.note || 'المستند الأصلي مش هيتغير ومش هيتمسح. الإلغاء مستند جديد بيعكس أثره في الخزنة والأرصدة، وبيظهر في التقارير.')}</p>

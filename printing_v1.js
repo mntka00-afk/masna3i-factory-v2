@@ -194,10 +194,12 @@
     const pageFooter = '<div class="invoice-print-repeat">' + esc(facName) + ' — فاتورة بيع رقم ' + esc(inv.invoice_number) + ' — ' + esc(inv.invoice_date) + '</div>';
     const a4 = pageFooter + '<article class="invoice-sheet a4" dir="rtl"><header class="inv-head">' + factoryBlock + '<div class="inv-title"><h1>فاتورة بيع</h1><p>رقم: <b>' + esc(inv.invoice_number) + '</b></p><p>التاريخ: ' + esc(inv.invoice_date) + '</p><p>النوع: ' + kind + '</p></div>' + chioutBlock + '</header>' + waBlock
       + '<section class="invoice-info"><div><small>العميل</small><b>' + esc(customer) + '</b></div><div><small>الإجمالي</small><b>' + money(t.gross) + '</b></div></section>'
-      + '<table><thead><tr><th>#</th><th>الموديل</th><th>الكمية</th><th>سعر القطعة</th><th>الإجمالي</th></tr></thead><tbody>' + lineRows + '</tbody></table>'
+      + '<table class="inv-lines"><thead><tr><th>#</th><th>الموديل</th><th>الكمية</th><th>سعر القطعة</th><th>الإجمالي</th></tr></thead><tbody>' + lineRows + '</tbody></table>'
       + agreedBlock
-      + '<section class="invoice-total"><p class="inv-block-title">الفاتورة</p>' + rowsHtml(rows) + '</section>'
-      + (sale?.customer_id ? '<section class="invoice-total"><p class="inv-block-title">حساب العميل</p>' + rowsHtml(accRows) + '<p class="inv-balance">' + esc(balanceLine) + '</p></section>' : '')
+      + '<div class="inv-bottom">'
+      + '<section class="invoice-total inv-details"><p class="inv-block-title">تفاصيل الفاتورة</p>' + rowsHtml(rows) + '</section>'
+      + (sale?.customer_id ? '<section class="invoice-total inv-account"><p class="inv-block-title">حساب العميل</p>' + rowsHtml(accRows) + '<p class="inv-balance">' + esc(balanceLine) + '</p></section>' : '')
+      + '</div>'
       + returnBlock + (returnReversals.length ? '<table style="margin-top:10px"><thead><tr><th>عكس مرتجع</th><th>التاريخ</th><th>القيمة</th><th>السبب</th></tr></thead><tbody>' + returnReversals.map((r) => '<tr><td><b>' + esc(r.document_number) + '</b></td><td>' + esc(r.reversal_date || '—') + '</td><td>' + money(r.amount) + '</td><td>' + esc(r.reason || '—') + '</td></tr>').join('') + '</tbody></table>' : '')
       + discountBlock + (discountReversals.length ? '<table style="margin-top:10px"><thead><tr><th>عكس خصم</th><th>التاريخ</th><th>القيمة</th><th>السبب</th></tr></thead><tbody>' + discountReversals.map((r) => '<tr><td><b>' + esc(r.document_number) + '</b></td><td>' + esc(r.reversal_date || '—') + '</td><td>' + money(r.amount) + '</td><td>' + esc(r.reason || '—') + '</td></tr>').join('') + '</tbody></table>' : '')
       + (sale?.notes ? '<div class="invoice-note"><b>ملاحظات:</b> ' + esc(sale.notes) + '</div>' : '')

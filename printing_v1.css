@@ -147,3 +147,11 @@ body.view-thermal .invoice-sheet.thermal{display:block!important}
 /* سطر الباقي بكلام عادي: مين ليه ومين عليه */
 .invoice-sheet .inv-balance{margin:0;padding:6px;border-top:2px solid #111;border-bottom:2px solid #111;font-weight:700;font-size:13px}
 .invoice-sheet.thermal .th-balance{margin:4px 0 0;font-weight:700;font-size:11px;border-top:1px solid #111;padding-top:3px}
+
+/* جدول البنود بعرض الورقة كامل، والبلوكات جنب بعضها تحت */
+.invoice-sheet .inv-lines{width:100%;table-layout:fixed}
+.invoice-sheet .inv-bottom{display:flex;gap:12px;align-items:flex-start;margin-top:10px;width:100%}
+.invoice-sheet .inv-bottom .invoice-total{width:calc(50% - 6px);margin:0;border-top:2px solid #111}
+.invoice-sheet .inv-bottom .inv-details{order:1}
+.invoice-sheet .inv-bottom .inv-account{order:2}
+@media print{.invoice-sheet .inv-bottom{display:flex!important;gap:10px!important}}

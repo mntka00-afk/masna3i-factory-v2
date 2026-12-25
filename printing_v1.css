@@ -164,3 +164,7 @@ body.view-thermal .invoice-sheet.thermal{display:block!important}
 .invoice-sheet .inv-lines th:nth-child(4),.invoice-sheet .inv-lines td:nth-child(4){width:19%}
 .invoice-sheet .inv-lines th:nth-child(5),.invoice-sheet .inv-lines td:nth-child(5){width:19%}
 .invoice-sheet .inv-lines td{line-height:1.5}
+
+/* البلوكات تحت ما تتقسمش بين صفحتين */
+.invoice-sheet .inv-bottom{break-inside:avoid;page-break-inside:avoid}
+.invoice-sheet thead{display:table-header-group}

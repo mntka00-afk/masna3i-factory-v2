@@ -143,3 +143,7 @@ body.view-thermal .invoice-sheet.thermal{display:block!important}
 .invoice-sheet.a4 .inv-prev{margin:6px 2px;padding:3px 2px}
 .invoice-sheet.a4 footer{margin-top:18px;padding-top:6px}
 .invoice-sheet.a4 .inv-wa{margin:4px 0 2px}
+
+/* سطر الباقي بكلام عادي: مين ليه ومين عليه */
+.invoice-sheet .inv-balance{margin:0;padding:6px;border-top:2px solid #111;border-bottom:2px solid #111;font-weight:700;font-size:13px}
+.invoice-sheet.thermal .th-balance{margin:4px 0 0;font-weight:700;font-size:11px;border-top:1px solid #111;padding-top:3px}

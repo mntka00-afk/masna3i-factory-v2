@@ -20,14 +20,27 @@
     return rows;
   }
 
-  // بلوك حساب العميل الآن: التلاتة من نفس المصدر فبيجمعوا صح دايمًا
+  // بلوك حساب العميل: كل سطر بيقول مين عليه، والسلسلة بتجمع من فوق لتحت
   function accountRows(t) {
-    const credit = Number(t.accountCredit || 0);
-    return [
-      { label: 'عليه', value: money(t.accountBilled) },
-      { label: 'دفع', value: money(t.accountCollected) },
-      { label: credit > 0 ? 'الباقي — رصيد لصالح العميل' : 'الباقي', value: money(credit > 0 ? credit : t.accountDue), cls: 'strong' },
+    const net = Number(t.accountNet || 0); // موجب = عليه، سالب = ليه
+    const owedTotal = Number(t.accountBilled || 0);
+    const prev = Number(t.previousBalance || 0);
+    const rows = [
+      { label: 'العميل عليه قبل الفاتورة دي', value: money(prev) },
+      { label: 'الفاتورة دي' + ((t.returnCredit > 0 || t.discountAmount > 0) ? ' (بعد المرتجع/الخصم)' : ''), value: money(t.net) },
+      { label: 'إجمالي اللي عليه', value: money(owedTotal), cls: 'strong' },
+      { label: 'العميل دفع', value: money(t.accountCollected) },
     ];
+    return rows;
+  }
+
+  // الجملة الأخيرة بكلام عادي: مين ليه ومين عليه
+  function balanceSentence(t) {
+    const net = Number(t.accountNet || 0);
+    const amount = money(Math.abs(net));
+    if (Math.abs(net) < 0.005) return 'الحساب مسدد بالكامل — مفيش باقي';
+    if (net < 0) return 'الباقي ' + amount + ' ليه عندك';
+    return 'الباقي ' + amount + ' عليه';
   }
 
   const rowsHtml = (rows) => rows.map((r) => '<p' + (r.cls ? ' class="' + r.cls + '"' : '') + '><span>' + esc(r.label) + '</span><b>' + r.value + '</b></p>').join('');
@@ -96,26 +109,21 @@
     const discountReversed = new Set(discountReversals.map((r) => r.discount_id));
     const returnReversed = new Set(returnReversals.map((r) => r.return_id));
 
-    // حساب العميل: الرصيد السابق وقت الفاتورة + الرصيد الحالي (عليه / دفع / الباقي)
-    let previousBalance = 0, accountBilled = 0, accountCollected = 0, accountDue = 0, accountCredit = 0;
+    // حساب العميل: كله من مصدر واحد (رصيد العميل الحالي)، والسلسلة بتجمع من فوق لتحت
+    let accountBilled = 0, accountCollected = 0, accountDue = 0, accountCredit = 0, accountNet = 0;
     if (sale?.customer_id) {
       try {
-        const [cb, st] = await Promise.all([
-          client.from('v_customer_account_balances').select('billed_sales,net_balance,amount_due,customer_credit,collected').eq('customer_id', sale.customer_id).limit(1),
-          client.from('v_customer_account_statement').select('event_date,event_rank,source_id,running_balance').eq('customer_id', sale.customer_id).order('event_date').order('event_rank'),
-        ]);
-        const bal = (cb.data || [])[0];
-        if (bal) {
-          accountBilled = Number(bal.billed_sales || 0);
-          accountCollected = Number(bal.collected || 0);
-          accountDue = Number(bal.amount_due || 0);
-          accountCredit = Number(bal.customer_credit || 0);
+        const cb = await client.from('v_customer_account_balances')
+          .select('billed_sales,net_balance,amount_due,customer_credit,collected')
+          .eq('customer_id', sale.customer_id).limit(1);
+        const bal2 = (cb.data || [])[0];
+        if (bal2) {
+          accountBilled = Number(bal2.billed_sales || 0);
+          accountCollected = Number(bal2.collected || 0);
+          accountDue = Number(bal2.amount_due || 0);
+          accountCredit = Number(bal2.customer_credit || 0);
+          accountNet = Number(bal2.net_balance || 0);
         }
-        const rows2 = st.data || [];
-        const idx = rows2.findIndex((r) => r.source_id === inv.id && Number(r.event_rank) === 20);
-        if (idx > 0) previousBalance = Number(rows2[idx - 1].running_balance || 0);
-        else if (idx === 0) previousBalance = 0;
-        else previousBalance = 0; // الفاتورة مش ظاهرة في الكشف
       } catch (e) { /* الفاتورة تطبع حتى لو تعذر جلب حساب العميل */ }
     }
 
@@ -124,15 +132,18 @@
       returnPieces: returnDocs.reduce((s2, d) => s2 + Number(d.pieces || 0), 0),
       returnCredit: returnDocs.reduce((s2, d) => s2 + Number(d.credit || 0), 0),
       discountAmount: discounts.reduce((s2, d) => s2 + Number(d.amount || 0), 0),
-      previousBalance,
       accountBilled,
       accountCollected,
       accountDue,
       accountCredit,
+      accountNet,
     };
     t.net = Math.max(t.gross - t.returnCredit - t.discountAmount, 0);
+    // الرصيد السابق = إجمالي اللي عليه الآن − صافي الفاتورة دي (فالسلسلة بتجمع صح دايمًا)
+    t.previousBalance = Math.round((accountBilled - t.net) * 100) / 100;
     const rows = invoiceRows(t);
     const accRows = accountRows(t);
+    const balanceLine = balanceSentence(t);
 
     const returnBlock = returnDocs.length
       ? '<section class="invoice-total" style="margin-top:14px"><p><b>مرتجعات على هذه الفاتورة</b></p></section><table><thead><tr><th>رقم المستند</th><th>التاريخ</th><th>القطع</th><th>القيمة</th><th>السبب</th></tr></thead><tbody>'
@@ -186,12 +197,11 @@
       + '<table><thead><tr><th>#</th><th>الموديل</th><th>الكمية</th><th>سعر القطعة</th><th>الإجمالي</th></tr></thead><tbody>' + lineRows + '</tbody></table>'
       + agreedBlock
       + '<section class="invoice-total"><p class="inv-block-title">الفاتورة</p>' + rowsHtml(rows) + '</section>'
-      + (sale?.customer_id ? '<p class="inv-prev">الرصيد السابق قبل هذه الفاتورة — للعلم: <b>' + money(t.previousBalance) + '</b></p>' : '')
-      + (sale?.customer_id ? '<section class="invoice-total"><p class="inv-block-title">حساب العميل الآن</p>' + rowsHtml(accRows) + '</section>' : '')
+      + (sale?.customer_id ? '<section class="invoice-total"><p class="inv-block-title">حساب العميل</p>' + rowsHtml(accRows) + '<p class="inv-balance">' + esc(balanceLine) + '</p></section>' : '')
       + returnBlock + (returnReversals.length ? '<table style="margin-top:10px"><thead><tr><th>عكس مرتجع</th><th>التاريخ</th><th>القيمة</th><th>السبب</th></tr></thead><tbody>' + returnReversals.map((r) => '<tr><td><b>' + esc(r.document_number) + '</b></td><td>' + esc(r.reversal_date || '—') + '</td><td>' + money(r.amount) + '</td><td>' + esc(r.reason || '—') + '</td></tr>').join('') + '</tbody></table>' : '')
       + discountBlock + (discountReversals.length ? '<table style="margin-top:10px"><thead><tr><th>عكس خصم</th><th>التاريخ</th><th>القيمة</th><th>السبب</th></tr></thead><tbody>' + discountReversals.map((r) => '<tr><td><b>' + esc(r.document_number) + '</b></td><td>' + esc(r.reversal_date || '—') + '</td><td>' + money(r.amount) + '</td><td>' + esc(r.reason || '—') + '</td></tr>').join('') + '</tbody></table>' : '')
       + (sale?.notes ? '<div class="invoice-note"><b>ملاحظات:</b> ' + esc(sale.notes) + '</div>' : '')
-      + '<footer><span class="inv-pages"></span> مصنعي — إعادة الطباعة لا تنشئ حركة جديدة. المرتجع والخصم وإلغاء الفاتورة مستندات منفصلة. بلوك «الفاتورة» يخص الفاتورة دي. بلوك «حساب العميل الآن» من رصيده الحالي. الرصيد السابق للعلم فقط ومش داخل أي جمع.</footer></article>';
+      + '<footer><span class="inv-pages"></span> مصنعي — إعادة الطباعة لا تنشئ حركة جديدة. المرتجع والخصم وإلغاء الفاتورة مستندات منفصلة. بلوك «الفاتورة» يخص الفاتورة دي لوحدها، وبلوك «حساب العميل» بيجمّع من فوق لتحت: اللي عليه قبلها + الفاتورة دي = إجمالي اللي عليه، ناقص اللي دفعه = الباقي.</footer></article>';
 
     const thermalRows = '<table class="th-lines"><thead><tr><th>الصنف</th><th>كمية</th><th>قيمة</th></tr></thead><tbody>'
       + (l.data || []).map((x) => {
@@ -214,8 +224,7 @@
       + '<div class="th-meta"><p>فاتورة بيع رقم <b>' + esc(inv.invoice_number) + '</b></p><p>التاريخ: ' + esc(inv.invoice_date) + '</p><p>العميل: ' + esc(customer) + '</p></div>'
       + thermalRows
       + '<div class="th-totals">' + rowsHtml(rows) + '</div>'
-      + (sale?.customer_id ? '<div class="th-note">الرصيد السابق قبل هذه الفاتورة — للعلم: ' + money(t.previousBalance) + '</div>' : '')
-      + (sale?.customer_id ? '<div class="th-totals">' + rowsHtml(accRows) + '</div>' : '')
+      + (sale?.customer_id ? '<div class="th-totals">' + rowsHtml(accRows) + '<p class="th-balance">' + esc(balanceLine) + '</p></div>' : '')
       + '<footer>إعادة الطباعة لا تنشئ حركة جديدة.</footer></article>';
 
     document.getElementById('invoicePrintRoot')?.remove();

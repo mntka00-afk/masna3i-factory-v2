@@ -155,3 +155,12 @@ body.view-thermal .invoice-sheet.thermal{display:block!important}
 .invoice-sheet .inv-bottom .inv-details{order:1}
 .invoice-sheet .inv-bottom .inv-account{order:2}
 @media print{.invoice-sheet .inv-bottom{display:flex!important;gap:10px!important}}
+
+/* أعمدة جدول البنود: عرض مناسب لكل عمود عشان السطر ما يتكسرش لثلاث سطور */
+.invoice-sheet .inv-lines{table-layout:fixed}
+.invoice-sheet .inv-lines th:nth-child(1),.invoice-sheet .inv-lines td:nth-child(1){width:6%}
+.invoice-sheet .inv-lines th:nth-child(2),.invoice-sheet .inv-lines td:nth-child(2){width:44%}
+.invoice-sheet .inv-lines th:nth-child(3),.invoice-sheet .inv-lines td:nth-child(3){width:12%}
+.invoice-sheet .inv-lines th:nth-child(4),.invoice-sheet .inv-lines td:nth-child(4){width:19%}
+.invoice-sheet .inv-lines th:nth-child(5),.invoice-sheet .inv-lines td:nth-child(5){width:19%}
+.invoice-sheet .inv-lines td{line-height:1.5}

@@ -26,7 +26,7 @@
     const owedTotal = Number(t.accountBilled || 0);
     const prev = Number(t.previousBalance || 0);
     const rows = [
-      { label: 'العميل عليه قبل الفاتورة دي', value: money(prev) },
+      { label: 'العميل عليه بدون الفاتورة دي', value: money(prev) },
       { label: 'الفاتورة دي' + ((t.returnCredit > 0 || t.discountAmount > 0) ? ' (بعد المرتجع/الخصم)' : ''), value: money(t.net) },
       { label: 'إجمالي اللي عليه', value: money(owedTotal), cls: 'strong' },
       { label: 'العميل دفع', value: money(t.accountCollected) },
@@ -139,7 +139,8 @@
       accountNet,
     };
     t.net = Math.max(t.gross - t.returnCredit - t.discountAmount, 0);
-    // الرصيد السابق = إجمالي اللي عليه الآن − صافي الفاتورة دي (فالسلسلة بتجمع صح دايمًا)
+    // «عليه بدون الفاتورة دي» = إجمالي اللي عليه الآن − صافي الفاتورة دي.
+    // (مش «قبل الفاتورة» — الفاتورة ممكن تكون بتاريخ أقدم من فواتير تانية، فالوصف لازم يبقى صحيح في أي حالة.)
     t.previousBalance = Math.round((accountBilled - t.net) * 100) / 100;
     const rows = invoiceRows(t);
     const accRows = accountRows(t);
@@ -203,7 +204,7 @@
       + returnBlock + (returnReversals.length ? '<table style="margin-top:10px"><thead><tr><th>عكس مرتجع</th><th>التاريخ</th><th>القيمة</th><th>السبب</th></tr></thead><tbody>' + returnReversals.map((r) => '<tr><td><b>' + esc(r.document_number) + '</b></td><td>' + esc(r.reversal_date || '—') + '</td><td>' + money(r.amount) + '</td><td>' + esc(r.reason || '—') + '</td></tr>').join('') + '</tbody></table>' : '')
       + discountBlock + (discountReversals.length ? '<table style="margin-top:10px"><thead><tr><th>عكس خصم</th><th>التاريخ</th><th>القيمة</th><th>السبب</th></tr></thead><tbody>' + discountReversals.map((r) => '<tr><td><b>' + esc(r.document_number) + '</b></td><td>' + esc(r.reversal_date || '—') + '</td><td>' + money(r.amount) + '</td><td>' + esc(r.reason || '—') + '</td></tr>').join('') + '</tbody></table>' : '')
       + (sale?.notes ? '<div class="invoice-note"><b>ملاحظات:</b> ' + esc(sale.notes) + '</div>' : '')
-      + '<footer><span class="inv-pages"></span> مصنعي — إعادة الطباعة لا تنشئ حركة جديدة. المرتجع والخصم وإلغاء الفاتورة مستندات منفصلة. بلوك «الفاتورة» يخص الفاتورة دي لوحدها، وبلوك «حساب العميل» بيجمّع من فوق لتحت: اللي عليه قبلها + الفاتورة دي = إجمالي اللي عليه، ناقص اللي دفعه = الباقي.</footer></article>';
+      + '<footer><span class="inv-pages"></span> مصنعي — إعادة الطباعة لا تنشئ حركة جديدة. المرتجع والخصم وإلغاء الفاتورة مستندات منفصلة. بلوك «الفاتورة» يخص الفاتورة دي لوحدها، وبلوك «حساب العميل» بيجمّع من فوق لتحت: اللي عليه بدون الفاتورة دي + الفاتورة دي = إجمالي اللي عليه، ناقص اللي دفعه = الباقي.</footer></article>';
 
     const thermalRows = '<table class="th-lines"><thead><tr><th>الصنف</th><th>كمية</th><th>قيمة</th></tr></thead><tbody>'
       + (l.data || []).map((x) => {

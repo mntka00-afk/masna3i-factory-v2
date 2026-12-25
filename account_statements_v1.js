@@ -53,10 +53,10 @@
     const summary = customerMode
       ? [
           ['الرصيد الافتتاحي', money(balance.opening_receivable)],
-          ['عليه (فواتير)', money(balance.billed_sales)],
-          ['دفع (تحصيلات)', money(balance.collected)],
-          ['الباقي', money(balance.amount_due)],
-          ['رصيد لصالح العميل', money(balance.customer_credit)]
+          ['العميل عليه (فواتير)', money(balance.billed_sales)],
+          ['العميل دفع (تحصيلات)', money(balance.collected)],
+          ['الباقي', money(Math.abs(Number(balance.net_balance || 0)))],
+          [Number(balance.net_balance || 0) < -0.004 ? 'الباقي ليه عندك' : 'الباقي عليه', Number(balance.net_balance || 0) < -0.004 ? money(Math.abs(balance.net_balance)) : money(balance.amount_due)]
         ]
       : [
           ['الرصيد الافتتاحي', money(balance.opening_payable)],

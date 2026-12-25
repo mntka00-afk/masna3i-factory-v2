@@ -11,6 +11,7 @@
   }
   if (!c()) return;
 
+  const escapeHtml = (v) => String(v ?? '').replace(/[&<>'"]/g, (x) => ({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&#34;' }[x]));
   const esc = (v) => String(v ?? '').replace(/[&<>'"]/g, (x) => ({
     '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&#34;'
   }[x]));
@@ -18,6 +19,13 @@
   const qty = (v) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Number(v || 0));
   const today = () => new Date().toISOString().slice(0, 10);
   const kindLabel = (k) => k === 'cash' ? 'نقدية' : k === 'bank' ? 'بنك' : k || '—';
+  // جملة الرصيد بكلام عادي: مين ليه ومين عليه
+  const balanceSentence = (balance) => {
+    const net = Number(balance?.net_balance || 0);
+    const amount = money(Math.abs(net));
+    if (Math.abs(net) < 0.005) return 'الحساب مسدد بالكامل — مفيش باقي';
+    return net < 0 ? `الباقي ${amount} ليه عندك` : `الباقي ${amount} عليه`;
+  };
 
   async function openMoneyAccountModal(onCreated) {
     document.getElementById('moneyAccountModal')?.remove();
@@ -125,11 +133,13 @@
           </div>
         </div>
 
-        <div class="stats-grid three" style="margin-bottom:14px">
-          <div class="stat-card"><div><span>عليه</span><strong>${money(balance.billed_sales)}</strong><small>${qty(invoices.filter((i) => !i.is_cancelled).length)} فاتورة</small></div></div>
-          <div class="stat-card"><div><span>دفع</span><strong>${money(balance.collected)}</strong><small>كل التحصيلات المسجلة</small></div></div>
-          <div class="stat-card"><div><span>الباقي</span><strong>${Number(balance.net_balance || 0) < -0.004 ? money(Math.abs(balance.net_balance)) + ' لصالحه' : money(balance.amount_due)}</strong><small>${Number(balance.net_balance || 0) < -0.004 ? 'رصيد لصالح العميل' : 'عليه بعد الدفع'}</small></div></div>
+        <div class="stats-grid three" style="margin-bottom:6px">
+          <div class="stat-card"><div><span>العميل عليه</span><strong>${money(balance.billed_sales)}</strong><small>${qty(invoices.filter((i) => !i.is_cancelled).length)} فاتورة</small></div></div>
+          <div class="stat-card"><div><span>العميل دفع</span><strong>${money(balance.collected)}</strong><small>كل التحصيلات المسجلة</small></div></div>
+          <div class="stat-card"><div><span>الباقي</span><strong>${money(Math.abs(Number(balance.net_balance || 0)))}</strong><small>${Number(balance.net_balance || 0) < -0.004 ? 'ليه عندك' : Number(balance.net_balance || 0) > 0.004 ? 'عليه' : 'مسدد بالكامل'}</small></div></div>
         </div>
+
+        <div class="panel note-panel" style="margin:0 0 14px"><b>${escapeHtml(balanceSentence(balance))}</b></div>
 
         <div id="customerCollectionPane" style="display:none;margin-bottom:14px"></div>
 

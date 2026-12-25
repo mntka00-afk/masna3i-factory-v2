@@ -168,3 +168,7 @@ body.view-thermal .invoice-sheet.thermal{display:block!important}
 /* البلوكات تحت ما تتقسمش بين صفحتين */
 .invoice-sheet .inv-bottom{break-inside:avoid;page-break-inside:avoid}
 .invoice-sheet thead{display:table-header-group}
+
+/* سطر الباقي: أقوى سطر في بلوك الحساب — أول حاجة العين توقع عليها */
+.invoice-sheet .inv-balance{margin:0;padding:9px 8px;border-top:2px solid #111;border-bottom:2px solid #111;font-weight:800;font-size:17px;line-height:1.35;background:#F3F7F5;color:#0F3D3A}
+.invoice-sheet.thermal .th-balance{font-size:13px;font-weight:800;padding:5px 3px;background:#F3F7F5;color:#0F3D3A}

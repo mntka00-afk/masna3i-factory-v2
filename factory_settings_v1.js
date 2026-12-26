@@ -45,6 +45,12 @@
         <div class="logo-preview" id="waQrPreview">${waQrValue ? `<img src="${esc(waQrValue)}" alt="كود واتساب" />` : '<span>مفيش صورة كود محفوظة — لو الرقم متسجل هيظهر كود مولّد تلقائيًا كبديل</span>'}</div>
         <button type="button" class="button secondary" id="clearWaQr">مسح صورة الكود</button>
         <p class="muted">اللي بيتحفظ هنا هو اللي بيطبع على الفاتورة (A4 و80mm).</p>
+      </div>
+      <div class="panel form-panel">
+        <h3>فحص سلامة البيانات</h3>
+        <p class="muted">فحص للقراءة فقط. شغّله قبل عرض أو قبل ما تبدأ بيانات حقيقية: بيدور على صفوف يتيمة — بند بيعة من غير بيعته، أو تخصيص بضاعة جاهزة من غير اللوط أو من غير البند اللي بيخصه.</p>
+        <button type="button" class="button secondary" id="runConsistency">افحص دلوقتي</button>
+        <div id="consistencyResult" class="muted" style="margin-top:12px"></div>
       </div>`;
 
     const fileInput = document.getElementById('facLogoFile');
@@ -80,6 +86,20 @@
       logoValue = '';
       fileInput.value = '';
       document.getElementById('logoPreview').innerHTML = '<span>مفيش لوجو محفوظ</span>';
+    };
+
+    document.getElementById('runConsistency').onclick = async (e) => {
+      const btn = e.currentTarget;
+      const box = document.getElementById('consistencyResult');
+      btn.disabled = true; btn.textContent = 'جارٍ الفحص…';
+      box.innerHTML = '';
+      const { data, error } = await c.rpc('data_consistency_check');
+      btn.disabled = false; btn.textContent = 'افحص دلوقتي';
+      if (error) { box.innerHTML = `<b>تعذر الفحص</b><div>${esc(error.message)}</div>`; return; }
+      const rows = data || [];
+      if (!rows.length) { box.innerHTML = '<b>سليم</b><div>مفيش أي صف يتيم في المصنع ده.</div>'; return; }
+      const body = rows.map((r) => `<tr><td>${esc(r.check_label)}</td><td dir="ltr">${esc(r.table_name)}</td><td dir="ltr">${esc(String(r.row_id || '').slice(0, 8))}</td><td dir="ltr">${esc(r.detail)}</td></tr>`).join('');
+      box.innerHTML = `<b>لقيت ${rows.length} صف محتاج مراجعة</b><div class="table-wrap"><table><thead><tr><th>النوع</th><th>الجدول</th><th>الصف</th><th>التفاصيل</th></tr></thead><tbody>${body}</tbody></table></div>`;
     };
 
     document.getElementById('saveFactorySettings').onclick = async (e) => {

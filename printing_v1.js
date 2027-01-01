@@ -181,6 +181,15 @@
       + facPhones.map((ph) => '<span dir="ltr">' + esc(ph) + '</span>').join('')
       + (facAddress ? '<small>' + esc(facAddress) + '</small>' : '')
       + '</div></div>';
+    // أساس الفاتورة الإلكترونية: بيتطبع بس لما يكون فيه قيمة فعلية — الفواتير الحالية زي ما هي.
+    const taxReg = String(factory.tax_registration_number || '').trim();
+    const etaQr = factory.eta_qr_data_url || '';
+    const taxBlock = (taxReg || etaQr)
+      ? '<div class="inv-tax">'
+        + (taxReg ? '<span>رقم التسجيل الضريبي: <b>' + esc(taxReg) + '</b></span>' : '')
+        + (etaQr ? '<img src="' + esc(etaQr) + '" alt="ETA QR" />' : '')
+        + '</div>'
+      : '';
     const chioutBlock = '<aside class="inv-chiout">'
       + '<div class="inv-chiout-brand">'
       + (CHIOUT.mark ? '<img class="inv-chiout-mark" src="' + CHIOUT.mark + '" alt="" onerror="this.style.display=\'none\'" />' : '')
@@ -193,7 +202,7 @@
       ? '<div class="inv-wa"><img src="' + bigQr + '" alt="واتساب المصنع" /><span>امسح الكود وتواصل معانا واتساب</span></div>'
       : '<div class="inv-wa"><div class="inv-wa-placeholder">كود واتساب المصنع</div><span>امسح الكود وتواصل معانا واتساب</span></div>';
     const pageFooter = '<div class="invoice-print-repeat">' + esc(facName) + ' — فاتورة بيع رقم ' + esc(inv.invoice_number) + ' — ' + esc(inv.invoice_date) + '</div>';
-    const a4 = pageFooter + '<article class="invoice-sheet a4" dir="rtl"><header class="inv-head">' + factoryBlock + '<div class="inv-title"><h1>فاتورة بيع</h1><p>رقم: <b>' + esc(inv.invoice_number) + '</b></p><p>التاريخ: ' + esc(inv.invoice_date) + '</p><p>النوع: ' + kind + '</p></div>' + chioutBlock + '</header>' + waBlock
+    const a4 = pageFooter + '<article class="invoice-sheet a4" dir="rtl"><header class="inv-head">' + factoryBlock + '<div class="inv-title"><h1>فاتورة بيع</h1><p>رقم: <b>' + esc(inv.invoice_number) + '</b></p><p>التاريخ: ' + esc(inv.invoice_date) + '</p><p>النوع: ' + kind + '</p></div>' + chioutBlock + '</header>' + taxBlock + waBlock
       + '<section class="invoice-info"><div><small>العميل</small><b>' + esc(customer) + '</b></div><div><small>الإجمالي</small><b>' + money(t.gross) + '</b></div></section>'
       + '<table class="inv-lines"><thead><tr><th>#</th><th>الموديل</th><th>الكمية</th><th>سعر القطعة</th><th>الإجمالي</th></tr></thead><tbody>' + lineRows + '</tbody></table>'
       + agreedBlock

@@ -46,6 +46,7 @@
         <button type="button" class="button secondary" id="clearWaQr">مسح صورة الكود</button>
         <p class="muted">اللي بيتحفظ هنا هو اللي بيطبع على الفاتورة (A4 و80mm).</p>
       </div>
+      ${window.ETA ? window.ETA.renderPanel() : ''}
       <div class="panel form-panel">
         <h3>فحص سلامة البيانات</h3>
         <p class="muted">فحص للقراءة فقط. شغّله قبل عرض أو قبل ما تبدأ بيانات حقيقية: بيدور على صفوف يتيمة — بند بيعة من غير بيعته، أو تخصيص بضاعة جاهزة من غير اللوط أو من غير البند اللي بيخصه.</p>

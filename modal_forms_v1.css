@@ -1,0 +1,18 @@
+/* Form labels: the control belongs under its own label.
+   Root cause: the control sits inside the <label>, the label had a fixed line height and the
+   control was not block/full-width, so it escaped the label box and overlapped the next row.
+   Checkbox / radio rows keep their inline layout. */
+label { display: flex; flex-direction: column; gap: 6px; height: auto; }
+label > select, label > input, label > textarea { width: 100%; box-sizing: border-box; margin: 0; }
+label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) {
+  display: inline-flex; flex-direction: row; align-items: center; gap: 8px;
+}
+label > input[type="checkbox"], label > input[type="radio"] { width: auto; }
+.modal-card label > input,
+.modal-card label > select,
+.modal-card label > textarea {
+  padding: 10px 11px; border: 1px solid #dfe4ea; border-radius: 10px; background: #fff; outline: none; font: inherit;
+}
+.modal-card label > input:focus,
+.modal-card label > select:focus,
+.modal-card label > textarea:focus { border-color: #aeb8c3; box-shadow: 0 0 0 3px #f0f3f6; }

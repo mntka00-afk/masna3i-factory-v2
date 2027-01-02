@@ -1,14 +1,29 @@
-"""أدوات مشتركة لفحص masna3i v2 الآلي."""
+"""أدوات مشتركة لفحص masna3i v2 الآلي.
+
+مفيش عنوان ولا مفتاح متثبّت في الكود: كل حاجة من متغيرات البيئة، والسكربت
+بيرفض يشتغل لو العنوان مش موجود — عشان مايضربش على قاعدة تانية بالغلط.
+
+المطلوب:
+  SUPA_URL     عنوان المشروع اللي هتتفحص (إلزامي)
+  SUPA_ANON    المفتاح العام (إلزامي)
+  SUPA_SERVICE مفتاح الخدمة (اختياري)
+  QA_PROJECT_REF  مرجع المشروع للـManagement API (اختياري)
+"""
 import json, os, secrets, string, urllib.request, urllib.error, datetime
 
-BASE = 'https://cdocbsrotkkhexmnpkqe.supabase.co'
-KEYS_PATH = '/workspace/sec/keys.json'
+BASE = (os.environ.get('SUPA_URL') or os.environ.get('QA_BASE') or '').rstrip('/')
+if not BASE:
+    raise SystemExit(
+        'خطأ: متغير البيئة SUPA_URL غير مضبوط.\n'
+        'حدّد قاعدة البيانات المطلوب فحصها قبل التشغيل، مثال:\n'
+        '  SUPA_URL=https://<project-ref>.supabase.co SUPA_ANON=<anon-key> python3 e2e_check.py\n'
+        'السكربت بيرفض يشتغل على أي قاعدة افتراضية.'
+    )
 
-def keys():
-    return json.load(open(KEYS_PATH))
-
-ANON = keys()['anon']
-SVC = keys()['service']
+ANON = os.environ.get('SUPA_ANON') or os.environ.get('QA_ANON') or ''
+if not ANON:
+    raise SystemExit('خطأ: متغير البيئة SUPA_ANON غير مضبوط (المفتاح العام للمشروع ' + BASE + ').')
+SVC = os.environ.get('SUPA_SERVICE') or os.environ.get('QA_SERVICE') or ''
 
 def req(path, token=None, method='GET', body=None, apikey=None, prefer=None, timeout=60):
     data = json.dumps(body).encode() if body is not None else None
@@ -127,9 +142,17 @@ class Results:
 def sql(query):
     """استعلام إداري مباشر على القاعدة (Management API)."""
     import subprocess
-    tok = open('/home/sandbox/.vault/supabase-token-mntka55-new-token-12bc5c/password').read().strip()
+    ref = os.environ.get('QA_PROJECT_REF') or ''
+    if not ref:
+        raise SystemExit('خطأ: QA_PROJECT_REF غير مضبوط — الاستعلام الإداري محتاج مرجع المشروع صراحةً.')
+    tok = os.environ.get('SUPABASE_ACCESS_TOKEN') or ''
+    tok_file = os.environ.get('SUPABASE_ACCESS_TOKEN_FILE') or ''
+    if not tok and tok_file:
+        tok = open(tok_file).read().strip()
+    if not tok:
+        raise SystemExit('خطأ: مفيش توكن Management API (SUPABASE_ACCESS_TOKEN أو SUPABASE_ACCESS_TOKEN_FILE).')
     r = subprocess.run(['curl', '-s', '-w', '\n%{http_code}', '-X', 'POST',
-                        'https://api.supabase.com/v1/projects/cdocbsrotkkhexmnpkqe/database/query',
+                        f'https://api.supabase.com/v1/projects/{ref}/database/query',
                         '-H', f'Authorization: Bearer {tok}', '-H', 'Content-Type: application/json',
                         '-d', json.dumps({'query': query})], capture_output=True, text=True)
     body, _, code = r.stdout.rpartition('\n')

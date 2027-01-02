@@ -172,8 +172,8 @@
       document.getElementById('view').innerHTML = `
         <div class="hero"><div><h2>مركز القرار</h2><p>كل رقم هنا قابل للضغط — يفتح المستند أو الحساب اللي وراه. الأرقام من الحركات الأصلية في الفترة المختارة.</p></div>
           <div class="hero-actions">
-            <input type="date" id="reportFrom" value="${from}" class="inline-input" />
-            <input type="date" id="reportTo" value="${to}" class="inline-input" />
+            <input type="date" id="reportFrom" value="${from}" class="inline-input" style="width:auto;min-width:168px" />
+            <input type="date" id="reportTo" value="${to}" class="inline-input" style="width:auto;min-width:168px" />
             <button class="button secondary" id="applyReportFilter">تحديث الفترة</button>
           </div>
         </div>

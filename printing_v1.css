@@ -172,3 +172,13 @@ body.view-thermal .invoice-sheet.thermal{display:block!important}
 /* سطر الباقي: أقوى سطر في بلوك الحساب — أول حاجة العين توقع عليها */
 .invoice-sheet .inv-balance{margin:0;padding:9px 8px;border-top:2px solid #111;border-bottom:2px solid #111;font-weight:800;font-size:17px;line-height:1.35;background:#F3F7F5;color:#0F3D3A}
 .invoice-sheet.thermal .th-balance{font-size:13px;font-weight:800;padding:5px 3px;background:#F3F7F5;color:#0F3D3A}
+
+/* ===== كود واتساب مدمج في صف البيانات العلوي (٢ يناير): أصغر، ومكانه مع العنوان ===== */
+.invoice-sheet .inv-wa.inv-wa-inline{margin:3px 0 0;gap:4px;justify-content:center;align-items:center}
+.invoice-sheet .inv-wa.inv-wa-inline img{width:14mm;height:14mm}
+.invoice-sheet .inv-wa.inv-wa-inline span{font-size:6.6pt;line-height:1.25;max-width:26mm;font-weight:700}
+.invoice-sheet .inv-wa.inv-wa-inline .inv-wa-placeholder{width:14mm;height:14mm;font-size:5.5pt}
+.invoice-sheet .inv-title{display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+/* المساحة اللي اتحررت رجعت للبنود: سطور أطول */
+.invoice-sheet.a4 .inv-lines th{padding:7px 7px}
+.invoice-sheet.a4 .inv-lines td{padding:9px 7px;line-height:1.9}

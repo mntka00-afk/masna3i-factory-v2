@@ -4,7 +4,7 @@
   async function dashboard() {
   const [invoices, collections, ready, wip, inventory, models, purchases] = await Promise.all([
     fetchOne('v_invoice_totals', 'invoice_id,invoice_number,invoice_date,invoice_total'),
-    fetchOne('collections', 'amount,created_at'),
+    fetchOne('collections', 'amount,collection_date'),
     fetchOne('v_ready_balances', 'model_id,model_code,model_name,ready_pieces'),
     fetchOne('v_wip_balances', 'model_id,model_code,model_name,wip_pieces'),
     fetchOne('v_inventory_balances', 'material_id,code,name,unit,current_quantity,minimum_stock'),
@@ -17,7 +17,7 @@
   const wipTotal = wip.reduce((s, r) => s + Number(r.wip_pieces || 0), 0);
   const low = inventory.filter((r) => r.minimum_stock != null && Number(r.current_quantity || 0) <= Number(r.minimum_stock));
   const purchaseTotal = purchases.reduce((s, r) => s + Number(r.total_amount || 0), 0);
-  const activity = [...invoices.map((x) => ({ date: x.invoice_date, title: `بيع ${x.invoice_number}`, value: money(x.invoice_total) })), ...collections.slice(0, 4).map((x) => ({ date: x.created_at?.slice(0, 10), title: 'تحصيل', value: money(x.amount) }))].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 5);
+  const activity = [...invoices.map((x) => ({ date: x.invoice_date, title: `بيع ${x.invoice_number}`, value: money(x.invoice_total) })), ...collections.slice(0, 4).map((x) => ({ date: x.collection_date, title: 'تحصيل', value: money(x.amount) }))].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 5);
   const production = models.slice(0, 8).map((m) => { const w = wip.find((x) => x.model_id === m.id)?.wip_pieces || 0; const r = ready.find((x) => x.model_id === m.id)?.ready_pieces || 0; return `<tr><td><b>${escapeHtml(m.code)}</b><br><span class="subtext">${escapeHtml(m.name)}</span></td><td>${qty(w)}</td><td>${qty(r)}</td><td><span class="status-pill ${r ? 'ok' : 'neutral'}">${r ? 'جاهز' : 'متابعة'}</span></td></tr>`; });
   document.getElementById('view').innerHTML = `
     <div class="hero"><div><h2>نظرة شاملة على مصنعك اليوم</h2><p>القراءة من الحركات الأصلية فقط، بدون أرقام تجريبية.</p></div><div class="hero-actions"><button class="button secondary" data-nav="reports">عرض التقارير</button><button class="button" data-nav="cutting">✂ بدء القص</button></div></div>

@@ -159,7 +159,7 @@
 
 
     // ===== هوية الفاتورة: المصنع من الإعدادات، وخيوط بلوك ثابت في الكود =====
-    const CHIOUT = { name: 'خيوط', phone: '0115 396 9767', whatsapp: '201153969767', mark: './chiout-mark.svg', wordmark: './chiout-wordmark.svg', qr: './chiout-qr.png' };
+    const CHIOUT = { name: 'خيوط', phone: '+20 102 844 0402', whatsapp: '201153969767', mark: './chiout-mark.svg', wordmark: './chiout-wordmark.svg', qr: './chiout-qr.png' };
     const factory = window.__masna3iFactory || {};
     const facName = factory.name || 'المصنع';
     const facPhones = (Array.isArray(factory.phones) ? factory.phones : []).filter(Boolean);

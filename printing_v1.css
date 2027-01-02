@@ -183,13 +183,13 @@ body.view-thermal .invoice-sheet.thermal{display:block!important}
 .invoice-sheet.a4 .inv-lines th{padding:7px 7px}
 .invoice-sheet.a4 .inv-lines td{padding:9px 7px;line-height:1.9}
 
-/* ===== صف علوي واحد أفقي (٢ يناير، طلب محمد): المصنع | العنوان | QR المصنع | خيوط على الهامش ===== */
-.invoice-sheet.a4 .inv-head{display:flex;align-items:flex-start;gap:3mm;flex-wrap:nowrap;justify-content:flex-start}
+/* ===== صف علوي واحد أفقي (٢ يناير): المصنع | العنوان | QR المصنع | خيوط — بفراغات متساوية ===== */
+.invoice-sheet.a4 .inv-head{display:flex;align-items:flex-start;gap:3mm;flex-wrap:nowrap;justify-content:space-between}
 .invoice-sheet.a4 .inv-head .inv-factory{flex:0 1 auto;max-width:36%}
 .invoice-sheet.a4 .inv-head .inv-title{flex:0 0 auto;text-align:right}
 .invoice-sheet.a4 .inv-head .inv-wa.inv-wa-inline{flex:0 0 auto;flex-direction:column;gap:1mm;margin:0;align-items:center}
-.invoice-sheet.a4 .inv-head .inv-wa.inv-wa-inline img{width:30mm;height:30mm}
-.invoice-sheet.a4 .inv-head .inv-wa.inv-wa-inline .inv-wa-placeholder{width:30mm;height:30mm}
-.invoice-sheet.a4 .inv-head .inv-wa.inv-wa-inline span{font-size:6.4pt;max-width:24mm;text-align:center;line-height:1.2}
-.invoice-sheet.a4 .inv-head .inv-chiout{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;max-width:none;margin-inline-start:auto}
-.invoice-sheet.a4 .inv-head .inv-chiout .inv-chiout-qr{width:30mm;height:30mm;margin-top:1mm}
+.invoice-sheet.a4 .inv-head .inv-wa.inv-wa-inline img{width:34mm;height:34mm}
+.invoice-sheet.a4 .inv-head .inv-wa.inv-wa-inline .inv-wa-placeholder{width:34mm;height:34mm}
+.invoice-sheet.a4 .inv-head .inv-wa.inv-wa-inline span{font-size:6.4pt;max-width:26mm;text-align:center;line-height:1.2}
+.invoice-sheet.a4 .inv-head .inv-chiout{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;max-width:none;margin-inline-start:0}
+.invoice-sheet.a4 .inv-head .inv-chiout .inv-chiout-qr{width:34mm;height:34mm;margin-top:1mm}

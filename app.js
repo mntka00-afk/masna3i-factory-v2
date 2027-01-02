@@ -315,6 +315,8 @@ function enhanceDateInput(el) {
   txt.autocomplete = 'off';
   txt.placeholder = 'يوم-شهر-سنة';
   txt.className = el.className;
+  txt.style.width = 'auto';
+  txt.style.minWidth = '132px';
   txt.value = isoToDmy(el.value);
   txt.dataset.dateDisplay = '1';
   el.style.display = 'none';

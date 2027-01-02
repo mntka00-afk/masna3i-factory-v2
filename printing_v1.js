@@ -203,7 +203,7 @@
       ? '<div class="inv-wa inv-wa-inline"><img src="' + bigQr + '" alt="واتساب المصنع" /><span>امسح الكود وتواصل معانا واتساب</span></div>'
       : '<div class="inv-wa inv-wa-inline"><div class="inv-wa-placeholder">كود واتساب المصنع</div><span>امسح الكود وتواصل معانا واتساب</span></div>';
     const pageFooter = '<div class="invoice-print-repeat">' + esc(facName) + ' — فاتورة بيع رقم ' + esc(inv.invoice_number) + ' — ' + esc(inv.invoice_date) + '</div>';
-    const a4 = pageFooter + '<article class="invoice-sheet a4" dir="rtl"><header class="inv-head">' + factoryBlock + '<div class="inv-title"><h1>فاتورة بيع</h1><p>رقم: <b>' + esc(inv.invoice_number) + '</b></p><p>التاريخ: ' + esc(inv.invoice_date) + '</p><p>النوع: ' + kind + '</p>' + waBlock + '</div>' + chioutBlock + '</header>' + taxBlock
+    const a4 = pageFooter + '<article class="invoice-sheet a4" dir="rtl"><header class="inv-head">' + factoryBlock + chioutBlock + '<div class="inv-title"><h1>فاتورة بيع</h1><p>رقم: <b>' + esc(inv.invoice_number) + '</b></p><p>التاريخ: ' + esc(inv.invoice_date) + '</p><p>النوع: ' + kind + '</p>' + '</div>' + waBlock + '</header>' + taxBlock
       + '<section class="invoice-info"><div><small>العميل</small><b>' + esc(customer) + '</b></div><div><small>الإجمالي</small><b>' + money(t.gross) + '</b></div></section>'
       + '<table class="inv-lines"><thead><tr><th>#</th><th>الموديل</th><th>الكمية</th><th>سعر القطعة</th><th>الإجمالي</th></tr></thead><tbody>' + lineRows + '</tbody></table>'
       + agreedBlock
